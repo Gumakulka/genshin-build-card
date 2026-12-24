@@ -70,7 +70,12 @@ Jeśli karta jest dla Ciebie za długa, włącz „Widok skrócony”. Chowa naj
 
 - **Porównanie dwóch graczy.** Wpisz drugi UID na dole strony, a zobaczysz poziom przygód, osiągnięcia, Otchłań i wspólne postacie z ich CV. Lepsze wartości są podświetlone.
 - **Polecane buildy.** W menu wybierz „Narzędzia”, potem żywioł i postać, a zobaczysz polecaną broń, zestaw artefaktów i główne statystyki. Gdy Game8 podaje kilka buildów, przełączasz je zakładkami. Przy graczu strona zaznacza główne statystyki i zestaw oraz pokazuje dopasowanie do buildu.
+- **Katalog buildów, RV i cele zależne od buildu.** W trybie Auto ocena artefaktów i cele statystyk biorą się z polecanego buildu postaci, także dla Podróżnika i wariantów.
 - **Kalkulator talentów, licznik żywicy i planer ulepszeń** w menu. Planer sumuje brakujące materiały dla zaznaczonych postaci z gabloty i podpowiada dni farmienia książek.
+- **Eksport GOOD v2** zapisuje aktualną gablotę do pliku dla Genshin Optimizera.
+- **Kalkulator What-If** pokazuje bilans CRIT, zysk z następnego rzutu substatu i piaskownicę buffów.
+- **Optymalizator artefaktów** przeszukuje założone artefakty z gabloty, zwraca Top 3 loadouty i wskazuje najsłabszy slot każdej postaci.
+- **Kalkulator ER% i drużyny** szacuje wymagane ER% z rotacji, pokazuje rezonanse żywiołów i wysyła je do What-If.
 - **Plan farmienia.** Pokazuje, które książki do talentów są dziś dostępne w domenach. Dzień w grze zmienia się o 4:00 według wybranego serwera, a w niedzielę dostępne są wszystkie książki.
 - **Mapa** z wyszukiwarką znaczników.
 - **Zapis karty jako obraz PNG**, żeby wysłać ją znajomym.
@@ -159,7 +164,12 @@ If the card feels too long, turn on "Compact view". It hides the longest stat li
 
 - **Comparing two players.** Enter a second UID at the bottom of the page to see adventure rank, achievements, Abyss progress and the characters you both have, with their CV. The better values are highlighted.
 - **Recommended builds.** Open "Tools" in the menu, pick an element and a character to see the recommended weapon, artifact set and main stats. When Game8 lists several builds, you can switch them with tabs. For a player, the site marks main stats and the artifact set, and shows a build-fit summary.
+- **Build catalogue, build-aware RV and targets.** In Auto mode, artifact scores and stat targets come from the character's recommended build, including Traveler and variant depots.
 - **Talent calculator, resin counter and upgrade planner** in the menu. The planner totals missing materials for the ticked showcase characters and points to talent-book farming days.
+- **GOOD v2 Export** saves the current showcase as a file for Genshin Optimizer.
+- **What-If calculator** shows the CRIT ratio, next substat roll gain and a buff sandbox.
+- **Artifact Optimizer** searches equipped showcase artifacts, returns the Top 3 loadouts and highlights each character's weakest slot.
+- **ER% & Team Synergy** estimates required ER% from a rotation, lists elemental resonances and sends them to What-If.
 - **Farming plan.** Shows which talent books are available in domains today. The game day changes at 4:00 on the server you choose, and on Sunday every book is available.
 - **A map** with a marker search.
 - **Saving the card as a PNG image** so you can send it to friends.
