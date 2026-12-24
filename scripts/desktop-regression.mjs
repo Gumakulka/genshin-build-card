@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -15,11 +15,21 @@ const {
   isTrustedSenderUrl,
   isTrustedSender,
   sanitizePrefs,
+  sanitizeRendererPrefs,
   sanitizeDefaultName,
+  savePrefs,
   DEFAULT_PREFS,
   MAX_PNG_BYTES
 } = require(resolve(root, 'desktop/ipc.js'));
-const { parseGoodText, validateGoodData, summarizeGood, readGoodFile, GOOD_MAX_BYTES } = require(resolve(root, 'desktop/watcher.js'));
+const {
+  parseGoodText,
+  validateGoodData,
+  summarizeGood,
+  readGoodFile,
+  listGoodSummaries,
+  GOOD_MAX_BYTES,
+  GOOD_SCAN_MAX_BYTES
+} = require(resolve(root, 'desktop/watcher.js'));
 
 let passed = 0;
 async function test(name, run) {
@@ -105,6 +115,8 @@ try {
 
 await test('PNG data URLs are validated and size-bounded', () => {
   assert.equal(decodePngDataUrl(TINY_PNG_URL).ok, true);
+  const fourByteFake = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.from('not-png')]);
+  assert.equal(decodePngDataUrl('data:image/png;base64,' + fourByteFake.toString('base64')).ok, false);
   assert.equal(decodePngDataUrl('data:image/jpeg;base64,aaaa').ok, false);
   assert.equal(decodePngDataUrl('https://example/x.png').ok, false);
   assert.equal(decodePngDataUrl('data:image/png;base64,@@@@').ok, false);
@@ -117,15 +129,36 @@ await test('PNG data URLs are validated and size-bounded', () => {
   assert.equal(sanitizeDefaultName('card'), 'card.png');
 });
 
+function trustedSenderEvent(url, extras = {}) {
+  const frame = {
+    url,
+    isDestroyed: extras.destroyed ? () => true : () => false
+  };
+  const mainFrame = extras.subframe ? { url, isDestroyed: () => false } : frame;
+  const sender = extras.sender || { mainFrame };
+  return {
+    senderFrame: extras.nullFrame ? null : frame,
+    sender
+  };
+}
+
 await test('IPC sender origin must be the local server', () => {
   assert.equal(isTrustedSenderUrl('http://127.0.0.1:5500/', 5500), true);
   assert.equal(isTrustedSenderUrl('http://127.0.0.1:5500/index.html', 5500), true);
   assert.equal(isTrustedSenderUrl('http://127.0.0.1:5501/', 5500), false);
   assert.equal(isTrustedSenderUrl('http://localhost:5500/', 5500), false);
   assert.equal(isTrustedSenderUrl('https://gumakulka.github.io/genshin-build-card/', 5500), false);
-  assert.equal(isTrustedSender({ senderFrame: { url: 'http://127.0.0.1:5500/' } }, 5500), true);
-  assert.equal(isTrustedSender({ senderFrame: { url: 'https://evil.example/' } }, 5500), false);
+  const trusted = trustedSenderEvent('http://127.0.0.1:5500/');
+  assert.equal(isTrustedSender(trusted, 5500), true);
+  assert.equal(isTrustedSender(trustedSenderEvent('https://evil.example/'), 5500), false);
   assert.equal(isTrustedSender({}, 5500), false);
+  assert.equal(isTrustedSender(trustedSenderEvent('http://127.0.0.1:5500/', { nullFrame: true }), 5500), false);
+  assert.equal(isTrustedSender(trustedSenderEvent('http://127.0.0.1:5500/', { destroyed: true }), 5500), false);
+  assert.equal(isTrustedSender(trustedSenderEvent('http://127.0.0.1:5500/', { subframe: true }), 5500), false);
+  const mainWindow = { webContents: trusted.sender, isDestroyed: () => false };
+  assert.equal(isTrustedSender(trusted, 5500, mainWindow), true);
+  assert.equal(isTrustedSender(trusted, 5500, { webContents: {}, isDestroyed: () => false }), false);
+  assert.equal(isTrustedSender(trusted, 5500, { webContents: trusted.sender, isDestroyed: () => true }), false);
 });
 
 await test('desktop prefs sanitization keeps a strict schema', () => {
@@ -145,6 +178,46 @@ await test('desktop prefs sanitization keeps a strict schema', () => {
   assert.equal(Object.prototype.hasOwnProperty.call(clean, 'extra'), false);
   const cleared = sanitizePrefs({ goodWatchDir: null }, clean);
   assert.equal(cleared.goodWatchDir, null);
+});
+
+await test('renderer set-prefs ignores watch directories and keeps boolean keys', () => {
+  const patch = sanitizeRendererPrefs({
+    minimizeToTray: true,
+    globalShortcut: false,
+    autoRefreshUid: true,
+    goodWatchDir: 'C:/secret',
+    screenshotWatchDir: 'C:/shots',
+    extra: true
+  });
+  assert.deepEqual(patch, {
+    minimizeToTray: true,
+    globalShortcut: false,
+    autoRefreshUid: true
+  });
+  const merged = sanitizePrefs(patch, { ...DEFAULT_PREFS, goodWatchDir: 'C:/exports', screenshotWatchDir: 'C:/shots' });
+  assert.equal(merged.minimizeToTray, true);
+  assert.equal(merged.globalShortcut, false);
+  assert.equal(merged.autoRefreshUid, true);
+  assert.equal(merged.goodWatchDir, 'C:/exports');
+  assert.equal(merged.screenshotWatchDir, 'C:/shots');
+  const ipcSource = readFileSync(resolve(root, 'desktop/ipc.js'), 'utf8');
+  assert.equal(ipcSource.includes("handle('gbc:set-prefs', async (_event, patch) => deps.setPrefs(sanitizeRendererPrefs(patch)));"), true);
+});
+
+await test('savePrefs returns save_failed without leaking filesystem paths', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gbc-prefs-'));
+  try {
+    const blocker = join(dir, 'not-a-dir');
+    writeFileSync(blocker, 'x');
+    const failed = savePrefs(blocker, DEFAULT_PREFS);
+    assert.deepEqual(failed, { ok: false, error: 'save_failed' });
+    assert.equal(JSON.stringify(failed).includes(blocker), false);
+    const saved = savePrefs(dir, { ...DEFAULT_PREFS, minimizeToTray: true, goodWatchDir: dir });
+    assert.equal(saved.minimizeToTray, true);
+    assert.equal(saved.goodWatchDir, dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 await test('GOOD JSON schema validation and summary extraction', () => {
@@ -193,6 +266,51 @@ await test('oversized and invalid GOOD files are rejected', () => {
     assert.equal(huge.error, 'size');
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function paddedGoodJson(size) {
+  const prefix = '{"format":"GOOD","version":2,"source":"';
+  const suffix = '","artifacts":[]}';
+  const pad = Math.max(0, size - prefix.length - suffix.length);
+  return prefix + 'a'.repeat(pad) + suffix;
+}
+
+await test('watcher skips symlink JSON files and respects the per-scan byte cap', () => {
+  const outside = mkdtempSync(join(tmpdir(), 'gbc-good-out-'));
+  const watch = mkdtempSync(join(tmpdir(), 'gbc-good-watch-'));
+  try {
+    const secret = join(outside, 'secret.json');
+    writeFileSync(secret, JSON.stringify({ format: 'GOOD', version: 2, artifacts: [{ leaked: true }] }));
+    symlinkSync(secret, join(watch, 'link.json'));
+    const realPath = join(watch, 'real.json');
+    writeFileSync(realPath, JSON.stringify({ format: 'GOOD', version: 2, source: 'watch', artifacts: [] }));
+    const skipped = readGoodFile(join(watch, 'link.json'), watch);
+    assert.equal(skipped.ok, false);
+    const listed = listGoodSummaries(watch);
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0].filename, 'real.json');
+    assert.equal(listed[0].source, 'watch');
+  } finally {
+    rmSync(outside, { recursive: true, force: true });
+    rmSync(watch, { recursive: true, force: true });
+  }
+
+  const capDir = mkdtempSync(join(tmpdir(), 'gbc-good-cap-'));
+  try {
+    const fileSize = Math.floor(3.5 * 1024 * 1024);
+    assert.ok(fileSize <= GOOD_MAX_BYTES);
+    assert.ok(fileSize * 5 <= GOOD_SCAN_MAX_BYTES);
+    assert.ok(fileSize * 6 > GOOD_SCAN_MAX_BYTES);
+    for (let index = 1; index <= 6; index += 1) {
+      writeFileSync(join(capDir, String(index).padStart(2, '0') + '.json'), paddedGoodJson(fileSize));
+    }
+    const capped = listGoodSummaries(capDir);
+    assert.ok(capped.length < 6, 'scan should stop before reading every oversized folder');
+    assert.ok(capped.length >= 1);
+    assert.ok(capped.length * fileSize <= GOOD_SCAN_MAX_BYTES);
+  } finally {
+    rmSync(capDir, { recursive: true, force: true });
   }
 });
 

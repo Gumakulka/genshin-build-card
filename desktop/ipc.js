@@ -4,11 +4,13 @@ const path = require('path');
 
 const PNG_PREFIX = 'data:image/png;base64,';
 const PNG_DATA_URL = /^data:image\/png;base64,/;
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const MAX_PNG_BYTES = 8 * 1024 * 1024;
 const MAX_PNG_DATA_URL_CHARS = Math.ceil(MAX_PNG_BYTES * 4 / 3) + PNG_PREFIX.length + 16;
 const MAX_NAME_LENGTH = 120;
 const WATCH_KINDS = new Set(['good', 'screenshots']);
 const PREF_KEYS = ['minimizeToTray', 'globalShortcut', 'autoRefreshUid', 'goodWatchDir', 'screenshotWatchDir'];
+const RENDERER_PREF_KEYS = ['minimizeToTray', 'globalShortcut', 'autoRefreshUid'];
 const DEFAULT_PREFS = Object.freeze({
   minimizeToTray: false,
   globalShortcut: true,
@@ -36,8 +38,28 @@ function senderUrl(event) {
   return '';
 }
 
-function isTrustedSender(event, port) {
-  return isTrustedSenderUrl(senderUrl(event), port);
+function isDestroyedFrame(frame) {
+  try {
+    return Boolean(frame && typeof frame.isDestroyed === 'function' && frame.isDestroyed());
+  } catch (error) {
+    return true;
+  }
+}
+
+function isTrustedSender(event, port, mainWindow) {
+  try {
+    if (!event || !event.senderFrame) return false;
+    if (isDestroyedFrame(event.senderFrame)) return false;
+    const sender = event.sender;
+    if (!sender || event.senderFrame !== sender.mainFrame) return false;
+    if (mainWindow) {
+      if (typeof mainWindow.isDestroyed === 'function' && mainWindow.isDestroyed()) return false;
+      if (sender !== mainWindow.webContents) return false;
+    }
+    return isTrustedSenderUrl(senderUrl(event), port);
+  } catch (error) {
+    return false;
+  }
 }
 
 function decodePngDataUrl(dataUrl) {
@@ -54,7 +76,7 @@ function decodePngDataUrl(dataUrl) {
   }
   if (!buffer.length) return { ok: false, error: 'invalid' };
   if (buffer.length > MAX_PNG_BYTES) return { ok: false, error: 'size' };
-  if (buffer.length < 8 || buffer[0] !== 0x89 || buffer[1] !== 0x50 || buffer[2] !== 0x4e || buffer[3] !== 0x47) {
+  if (buffer.length < PNG_SIGNATURE.length || !buffer.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
     return { ok: false, error: 'invalid' };
   }
   return { ok: true, buffer };
@@ -92,6 +114,16 @@ function sanitizePrefs(input, current) {
   return next;
 }
 
+function sanitizeRendererPrefs(input) {
+  const next = {};
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return next;
+  RENDERER_PREF_KEYS.forEach((key) => {
+    if (!Object.prototype.hasOwnProperty.call(input, key)) return;
+    if (typeof input[key] === 'boolean') next[key] = input[key];
+  });
+  return next;
+}
+
 function isWatchKind(kind) {
   return WATCH_KINDS.has(kind);
 }
@@ -111,12 +143,17 @@ function loadPrefs(userData) {
 
 function savePrefs(userData, prefs) {
   const clean = sanitizePrefs(prefs, DEFAULT_PREFS);
-  fs.writeFileSync(prefsPath(userData), JSON.stringify(clean, null, 2));
-  return clean;
+  try {
+    fs.writeFileSync(prefsPath(userData), JSON.stringify(clean, null, 2));
+    return clean;
+  } catch (error) {
+    return { ok: false, error: 'save_failed' };
+  }
 }
 
-function assertSender(event, getPort) {
-  if (!isTrustedSender(event, getPort())) {
+function assertSender(event, getPort, getWindow) {
+  const mainWindow = typeof getWindow === 'function' ? getWindow() : undefined;
+  if (!isTrustedSender(event, getPort(), mainWindow)) {
     const error = new Error('Unauthorized IPC sender');
     error.code = 'UNAUTHORIZED';
     throw error;
@@ -127,14 +164,14 @@ function registerIpc(deps) {
   const { ipcMain, dialog, nativeImage, clipboard } = require('electron');
   const handle = (channel, fn) => {
     ipcMain.handle(channel, async (event, ...args) => {
-      assertSender(event, deps.getPort);
+      assertSender(event, deps.getPort, deps.getWindow);
       return fn(event, ...args);
     });
   };
 
   handle('gbc:get-info', async () => deps.getInfo());
   handle('gbc:get-prefs', async () => deps.getPrefs());
-  handle('gbc:set-prefs', async (_event, patch) => deps.setPrefs(patch));
+  handle('gbc:set-prefs', async (_event, patch) => deps.setPrefs(sanitizeRendererPrefs(patch)));
   handle('gbc:set-always-on-top', async (_event, enabled) => {
     if (typeof enabled !== 'boolean') return { ok: false, error: 'invalid' };
     return deps.setAlwaysOnTop(enabled);
@@ -191,16 +228,19 @@ function registerIpc(deps) {
 
 module.exports = {
   PNG_PREFIX,
+  PNG_SIGNATURE,
   MAX_PNG_BYTES,
   MAX_PNG_DATA_URL_CHARS,
   DEFAULT_PREFS,
   PREF_KEYS,
+  RENDERER_PREF_KEYS,
   isTrustedSenderUrl,
   isTrustedSender,
   senderUrl,
   decodePngDataUrl,
   sanitizeDefaultName,
   sanitizePrefs,
+  sanitizeRendererPrefs,
   sanitizeWatchDir,
   isWatchKind,
   loadPrefs,

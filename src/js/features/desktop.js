@@ -85,7 +85,12 @@
   }
 
   async function savePref(patch) {
-    ui.prefs = await desktop.setPrefs(patch);
+    const next = await desktop.setPrefs(patch);
+    if (!next || next.ok === false) {
+      showToast(text('Nie udało się zapisać ustawień.', 'Could not save settings.'));
+      return;
+    }
+    ui.prefs = next;
     renderPanel();
   }
 
