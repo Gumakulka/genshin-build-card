@@ -20,21 +20,27 @@ async function copyLink(uid, button) {
   }, 2500);
 }
 
+function profileHidden(data) {
+  return Boolean(data && data.profileUnavailable);
+}
+
 function buildProfile(data, store) {
   const info = data.playerInfo;
   const profile = el('section', 'profile');
+  const hidden = profileHidden(data);
 
-  const bannerId = info.nameCardId || info.namecardId;
+  const bannerId = hidden ? null : (info.nameCardId || info.namecardId);
   const bannerIcon = bannerId ? getNamecardIcon(bannerId, store) : null;
   if (bannerIcon) profile.append(createImage(bannerIcon, '', 'banner'));
 
   const body = el('div', 'profile-body');
-  const avatarIcon = getProfileIcon(info, store);
+  const avatarIcon = hidden ? null : getProfileIcon(info, store);
   if (avatarIcon) body.append(createImage(avatarIcon, t('avatarAlt'), 'avatar'));
 
   const details = el('div');
-  details.append(el('h2', '', info.nickname));
-  if (info.signature) details.append(el('p', 'signature', info.signature));
+  details.append(el('h2', '', hidden ? t('profileUnavailableTitle') : info.nickname));
+  if (!hidden && info.signature) details.append(el('p', 'signature', info.signature));
+  if (hidden) details.append(el('p', 'hint profile-unavailable', t('profileUnavailable')));
   body.append(details);
   profile.append(body);
   return profile;
@@ -44,6 +50,7 @@ function buildChips(data) {
   const info = data.playerInfo;
   const chips = el('section', 'chips');
   chips.append(codexChip('fingerprint', 'UID', data.uid));
+  if (profileHidden(data)) return chips;
   if (data.region) chips.append(codexChip('globe', t('region'), data.region));
   chips.append(codexChip('medal', t('adventureRank'), info.level));
   chips.append(codexChip('earth', t('worldLevel'), info.worldLevel));

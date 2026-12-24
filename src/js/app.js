@@ -39,7 +39,7 @@ function renderDetail() {
     return;
   }
 
-  const character = store.characters[details.avatarId];
+  const character = typeof resolveCharacter === 'function' ? resolveCharacter(store, details.avatarId, details.skillDepotId) : store.characters[details.avatarId];
   const shown = (data.playerInfo.showAvatarInfoList || []).find((a) => String(a.avatarId) === String(details.avatarId));
   if (typeof syncBuildAwareState === 'function') syncBuildAwareState();
   const panel = el('div', 'detail');
@@ -264,10 +264,10 @@ async function search(uid) {
     const [data, store] = await Promise.all([fetchPlayer(uid), loadStore()]);
     if (!isCurrent()) return;
     state.fromCache = Boolean(cachedBefore.valid);
-    state.diff = updateHistory(uid, data.playerInfo);
+    state.diff = data.profileUnavailable ? null : updateHistory(uid, data.playerInfo);
     await showPlayer(data, store);
     saveOffline(uid, data);
-    rememberPlayer(uid, data.playerInfo.nickname);
+    rememberPlayer(uid, data.profileUnavailable ? String(uid) : data.playerInfo.nickname);
     updateUrl(uid);
   } catch (error) {
     if (!isCurrent()) return;
