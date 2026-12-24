@@ -58,6 +58,9 @@ const ctx = vm.createContext({
   saveJsonSetting: (key, value) => { saved[key] = value; },
   sanitizeList: (value, fallback) => (Array.isArray(value) ? value : fallback),
   sanitizeObject: (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {}),
+  sanitizeRvStats: (value) => (Array.isArray(value) ? value : ['FIGHT_PROP_CRITICAL', 'FIGHT_PROP_CRITICAL_HURT', 'FIGHT_PROP_ATTACK_PERCENT']),
+  sanitizeTargets: (value) => Object.assign({ critRate: 70, critDmg: 140, er: 100 }, value && typeof value === 'object' ? value : {}),
+  sanitizeBuildPick: (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {}),
   findDetails: () => null
 });
 

@@ -20,12 +20,17 @@ const YATTA_LANGS = new Set(["en", "pl", "de", "fr", "es", "ru", "jp", "chs", "c
 const AVATAR_EXCLUDE = new Set(["10000117", "10000118", "10000005"]);
 const ICON_NAME = /^[A-Za-z0-9_]{1,80}$/;
 
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"
+};
+
 const BASE_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
   "Vary": "Origin",
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer"
+  ...SECURITY_HEADERS
 };
 
 const BUILDS_HEADERS = { ...BASE_HEADERS, "Cache-Control": "public, max-age=3600" };
@@ -125,6 +130,12 @@ function isAllowedOrigin(origin) {
 
 function jsonResponse(body, status, extra) {
   return new Response(JSON.stringify(body), { status, headers: { ...BASE_HEADERS, ...extra } });
+}
+
+function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  Object.keys(SECURITY_HEADERS).forEach((name) => headers.set(name, SECURITY_HEADERS[name]));
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 const HTML_ENTITIES = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", rsquo: "'", lsquo: "'" };
@@ -736,57 +747,62 @@ async function handleUid(id, cors, ctx) {
   }
 }
 
+async function handleRequest(request, env, ctx) {
+  const origin = request.headers.get("Origin");
+  const cors = {};
+
+  if (origin && isAllowedOrigin(origin)) cors["Access-Control-Allow-Origin"] = origin;
+
+  if (request.method === "OPTIONS") {
+    if (!origin || !isAllowedOrigin(origin)) return jsonResponse({ error: "Forbidden" }, 403);
+
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...BASE_HEADERS,
+        ...cors,
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Max-Age": "86400",
+        "Vary": "Origin"
+      }
+    });
+  }
+
+  if (request.method !== "GET") return jsonResponse({ error: "Method not allowed" }, 405, { ...cors, Allow: "GET" });
+
+  if (origin && !isAllowedOrigin(origin)) return jsonResponse({ error: "Forbidden" }, 403);
+
+  const url = new URL(request.url);
+
+  if (url.pathname === "/builds") {
+    if (!(await allowed(env, request, "builds"))) return tooManyRequests(cors);
+    return handleBuilds(cors, ctx);
+  }
+
+  if (url.pathname === "/avatars") {
+    if (!(await allowed(env, request, "avatars"))) return tooManyRequests(cors);
+    return handleAvatars(url, cors, ctx);
+  }
+
+  const characterMatch = url.pathname.match(/^\/character\/(\d{5,9})$/);
+
+  if (characterMatch) {
+    if (!(await allowed(env, request, "character"))) return tooManyRequests(cors);
+    return handleCharacter(characterMatch[1], url, cors, ctx);
+  }
+
+  const match = url.pathname.match(/^\/uid\/(\d{9})$/);
+
+  if (!match) return jsonResponse({ error: "Not found" }, 404, cors);
+
+  if (!(await allowed(env, request, "uid"))) return tooManyRequests(cors);
+
+  return handleUid(match[1], cors, ctx);
+}
+
 export default {
   async fetch(request, env, ctx) {
-    const origin = request.headers.get("Origin");
-    const cors = {};
-
-    if (origin && isAllowedOrigin(origin)) cors["Access-Control-Allow-Origin"] = origin;
-
-    if (request.method === "OPTIONS") {
-      if (!origin || !isAllowedOrigin(origin)) return jsonResponse({ error: "Forbidden" }, 403);
-
-      return new Response(null, {
-        status: 204,
-        headers: {
-          ...cors,
-          "Access-Control-Allow-Methods": "GET, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type",
-          "Access-Control-Max-Age": "86400",
-          "Vary": "Origin"
-        }
-      });
-    }
-
-    if (request.method !== "GET") return jsonResponse({ error: "Method not allowed" }, 405, { ...cors, Allow: "GET" });
-
-    if (origin && !isAllowedOrigin(origin)) return jsonResponse({ error: "Forbidden" }, 403);
-
-    const url = new URL(request.url);
-
-    if (url.pathname === "/builds") {
-      if (!(await allowed(env, request, "builds"))) return tooManyRequests(cors);
-      return handleBuilds(cors, ctx);
-    }
-
-    if (url.pathname === "/avatars") {
-      if (!(await allowed(env, request, "avatars"))) return tooManyRequests(cors);
-      return handleAvatars(url, cors, ctx);
-    }
-
-    const characterMatch = url.pathname.match(/^\/character\/(\d{5,9})$/);
-
-    if (characterMatch) {
-      if (!(await allowed(env, request, "character"))) return tooManyRequests(cors);
-      return handleCharacter(characterMatch[1], url, cors, ctx);
-    }
-
-    const match = url.pathname.match(/^\/uid\/(\d{9})$/);
-
-    if (!match) return jsonResponse({ error: "Not found" }, 404, cors);
-
-    if (!(await allowed(env, request, "uid"))) return tooManyRequests(cors);
-
-    return handleUid(match[1], cors, ctx);
+    return withSecurityHeaders(await handleRequest(request, env, ctx));
   }
 };

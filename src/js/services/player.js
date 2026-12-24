@@ -191,9 +191,48 @@ function snapshotOf(info) {
   return { t: Date.now(), level: info.level, worldLevel: info.worldLevel, achievements: info.finishAchievementNum, abyss: info.towerFloorIndex ? info.towerFloorIndex + '-' + info.towerLevelIndex : '-', stars: info.towerStarIndex || 0, characters: (info.showAvatarInfoList || []).length };
 }
 
+const HISTORY_MAX = 20;
+const HISTORY_RAW_MAX = 20000;
+const HISTORY_ABYSS = /^(?:-|\d{1,2}-\d{1,2})$/;
+
+function sanitizeHistoryEntry(entry) {
+  if (!playerRecord(entry)) return null;
+  const t = readHistoryNumber(entry.t, 0, 1e15);
+  const level = readHistoryNumber(entry.level, 0, 100);
+  const worldLevel = readHistoryNumber(entry.worldLevel, 0, 20);
+  const achievements = readHistoryNumber(entry.achievements, 0, 100000);
+  const stars = readHistoryNumber(entry.stars, 0, 100);
+  const characters = readHistoryNumber(entry.characters, 0, 200);
+  if ([t, level, worldLevel, achievements, stars, characters].some((value) => value === null)) return null;
+  let abyss = '-';
+  if (typeof entry.abyss === 'string') abyss = entry.abyss.slice(0, 16);
+  else if (typeof entry.abyss === 'number' && Number.isFinite(entry.abyss)) abyss = String(entry.abyss).slice(0, 16);
+  if (!HISTORY_ABYSS.test(abyss) && abyss !== '-') abyss = '-';
+  return { t, level, worldLevel, achievements, abyss, stars, characters };
+}
+
+function readHistoryNumber(value, min, max) {
+  const parsed = typeof value === 'number' ? value : (typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) return null;
+  return parsed;
+}
+
+function loadHistory(uid) {
+  if (!PLAYER_UID.test(String(uid))) return [];
+  try {
+    const raw = localStorage.getItem('history-' + uid);
+    if (!raw || raw.length > HISTORY_RAW_MAX) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(sanitizeHistoryEntry).filter(Boolean).slice(-HISTORY_MAX);
+  } catch (error) {
+    return [];
+  }
+}
+
 function updateHistory(uid, info) {
   const key = 'history-' + uid;
-  const list = sanitizeList(loadJsonSetting(key, []), []).filter(playerRecord);
+  const list = loadHistory(uid);
   const current = snapshotOf(info);
   const previous = list.length ? list[list.length - 1] : null;
   const changes = [];
@@ -204,7 +243,7 @@ function updateHistory(uid, info) {
   }
   if (!previous || changes.length) {
     list.push(current);
-    saveJsonSetting(key, list.slice(-20));
+    saveJsonSetting(key, list.slice(-HISTORY_MAX));
   }
   return { previous, changes };
 }

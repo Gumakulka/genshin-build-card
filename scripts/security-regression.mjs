@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import vm from 'node:vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -205,6 +206,275 @@ await test('missing RATE_LIMITER uses in-memory fallback', async () => {
   }
   last = await worker.fetch(uidRequest(ip), {}, ctx);
   assert.equal(last.status, 429);
+});
+
+const WORKER_CSP = "default-src 'none'; frame-ancestors 'none'";
+
+function assertWorkerSecurityHeaders(response) {
+  assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(response.headers.get('Referrer-Policy'), 'no-referrer');
+  assert.equal(response.headers.get('Content-Security-Policy'), WORKER_CSP);
+}
+
+await test('worker JSON, error, CORS preflight, and method responses send security headers', async () => {
+  globalThis.fetch = async () => new Response('{"playerInfo":{"nickname":"Headers"}}', {
+    status: 200,
+    headers: { 'content-type': 'application/json' }
+  });
+  const env = { RATE_LIMITER: { limit: async () => ({ success: true }) } };
+  const ok = await worker.fetch(uidRequest('198.51.100.7'), env, ctx);
+  assert.equal(ok.status, 200);
+  assertWorkerSecurityHeaders(ok);
+
+  const missing = await worker.fetch(new Request('https://genshin-proxy.example/nope', {
+    headers: { Origin: 'https://gumakulka.github.io' }
+  }), env, ctx);
+  assert.equal(missing.status, 404);
+  assertWorkerSecurityHeaders(missing);
+
+  const forbidden = await worker.fetch(new Request('https://genshin-proxy.example/uid/760720445', {
+    headers: { Origin: 'https://evil.example' }
+  }), env, ctx);
+  assert.equal(forbidden.status, 403);
+  assertWorkerSecurityHeaders(forbidden);
+
+  const method = await worker.fetch(new Request('https://genshin-proxy.example/uid/760720445', {
+    method: 'POST',
+    headers: { Origin: 'https://gumakulka.github.io' }
+  }), env, ctx);
+  assert.equal(method.status, 405);
+  assertWorkerSecurityHeaders(method);
+
+  const preflight = await worker.fetch(new Request('https://genshin-proxy.example/uid/760720445', {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://gumakulka.github.io' }
+  }), env, ctx);
+  assert.equal(preflight.status, 204);
+  assertWorkerSecurityHeaders(preflight);
+
+  const limited = await worker.fetch(uidRequest('198.51.100.8'), {
+    RATE_LIMITER: { limit: async () => ({ success: false }) }
+  }, ctx);
+  assert.equal(limited.status, 429);
+  assertWorkerSecurityHeaders(limited);
+});
+
+await test('worker cached JSON responses keep security headers', async () => {
+  const cacheStore = new Map();
+  const pending = [];
+  globalThis.caches = {
+    default: {
+      async match(request) {
+        const key = typeof request === 'string' ? request : request.url;
+        const hit = cacheStore.get(key);
+        return hit ? hit.clone() : undefined;
+      },
+      async put(request, response) {
+        const key = typeof request === 'string' ? request : request.url;
+        cacheStore.set(key, response.clone());
+      }
+    }
+  };
+  const cachedWorker = (await import(pathToFileURL(resolve(root, 'worker/index.js')).href + '?headers=' + Date.now())).default;
+  const cacheCtx = { waitUntil(promise) { pending.push(Promise.resolve(promise)); } };
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('/avatar')) {
+      return new Response(JSON.stringify({
+        data: {
+          items: Object.fromEntries(Array.from({ length: 110 }, (_, index) => {
+            const id = String(10000002 + index);
+            return [id, { name: 'A' + index, rank: 5, element: 'Ice', weaponType: 'WEAPON_SWORD_ONE_HAND', icon: 'UI_AvatarIcon_Test', release: 1 }];
+          }))
+        }
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error('unexpected ' + url);
+  };
+  const first = await cachedWorker.fetch(new Request('https://genshin-proxy.example/avatars?lang=en', {
+    headers: { Origin: 'https://gumakulka.github.io' }
+  }), { RATE_LIMITER: { limit: async () => ({ success: true }) } }, cacheCtx);
+  while (pending.length) await pending.shift();
+  assert.equal(first.status, 200);
+  assertWorkerSecurityHeaders(first);
+  globalThis.fetch = async () => { throw new Error('cache should satisfy the second request'); };
+  const second = await cachedWorker.fetch(new Request('https://genshin-proxy.example/avatars?lang=en', {
+    headers: { Origin: 'https://gumakulka.github.io' }
+  }), { RATE_LIMITER: { limit: async () => ({ success: true }) } }, cacheCtx);
+  assert.equal(second.status, 200);
+  assertWorkerSecurityHeaders(second);
+});
+
+function createStorage(seed = {}) {
+  const memory = new Map(Object.entries(seed));
+  return {
+    memory,
+    localStorage: {
+      getItem(key) { return memory.has(key) ? memory.get(key) : null; },
+      setItem(key, value) { memory.set(key, String(value)); },
+      removeItem(key) { memory.delete(key); },
+      key(index) { return [...memory.keys()][index] || null; },
+      get length() { return memory.size; }
+    }
+  };
+}
+
+function loadBrowserScripts(files, extra = {}) {
+  const storage = extra.storage || createStorage(extra.seed || {});
+  const document = {
+    getElementById() { return { addEventListener() {}, replaceChildren() {}, setAttribute() {}, textContent: '' }; },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    createElement() { return { append() {}, setAttribute() {}, addEventListener() {}, replaceChildren() {}, classList: { toggle() {} } }; },
+    documentElement: { lang: '', dataset: {} },
+    body: { append() {} }
+  };
+  const context = vm.createContext({
+    console: { warn() {}, error() {}, log() {} },
+    document,
+    window: { matchMedia() { return { matches: false }; }, confirm() { return false; }, alert() {}, addEventListener() {}, scrollTo() {} },
+    navigator: { language: 'en' },
+    localStorage: storage.localStorage,
+    location: { pathname: '/', search: '' },
+    history: { replaceState() {} },
+    URLSearchParams,
+    setTimeout,
+    clearTimeout,
+    ...extra.globals
+  });
+  files.forEach((file) => vm.runInContext(read(file), context));
+  context.__storage = storage;
+  return context;
+}
+
+await test('targets ignore prototype keys and reject out-of-range values', () => {
+  const polluted = JSON.parse('{"critRate":80,"critDmg":160,"er":120,"__proto__":{"critRate":1},"constructor":{"prototype":{"er":1}}}');
+  const ctx = loadBrowserScripts(['src/js/data/texts.js', 'src/js/data/constants.js', 'src/js/core.js'], {
+    seed: { targets: JSON.stringify(polluted) }
+  });
+  const targets = vm.runInContext('sanitizeTargets(JSON.parse(\'{"critRate":80,"critDmg":160,"er":120,"__proto__":{"critRate":1},"constructor":{"prototype":{"er":1}}}\'))', ctx);
+  assert.equal(vm.runInContext('Object.getPrototypeOf(sanitizeTargets(JSON.parse(\'{"critRate":80,"__proto__":{"critRate":1}}\'))) === Object.prototype', ctx), true);
+  assert.equal(targets.critRate, 80);
+  assert.equal(targets.critDmg, 160);
+  assert.equal(targets.er, 120);
+  assert.equal(Object.prototype.critRate, undefined);
+  assert.deepEqual(Object.keys(targets).sort(), ['critDmg', 'critRate', 'er']);
+  assert.equal(vm.runInContext('state.targets.critRate', ctx), 80);
+
+  const bounds = vm.runInContext('sanitizeTargets({ critRate: -1, critDmg: 10000, er: Infinity, extra: 5, em: 800, hp: 50 })', ctx);
+  assert.equal(bounds.critRate, 70);
+  assert.equal(bounds.critDmg, 140);
+  assert.equal(bounds.er, 100);
+  assert.equal(bounds.extra, undefined);
+  assert.equal(bounds.em, 800);
+  assert.equal(bounds.hp, 50);
+
+  const assigned = Object.assign({}, { critRate: 70, critDmg: 140, er: 100 }, JSON.parse('{"__proto__":{"polluted":true}}'));
+  assert.equal(assigned.polluted, true);
+  const safe = vm.runInContext('sanitizeTargets(JSON.parse(\'{"__proto__":{"polluted":true},"critRate":55}\'))', ctx);
+  assert.equal(safe.polluted, undefined);
+  assert.equal(safe.critRate, 55);
+  assert.equal(vm.runInContext('Object.getPrototypeOf(sanitizeTargets(JSON.parse(\'{"__proto__":{"polluted":true},"critRate":55}\'))) === Object.prototype', ctx), true);
+});
+
+await test('valid stored targets, rvStats, recent, and favorites stay compatible', () => {
+  const ctx = loadBrowserScripts(['src/js/data/texts.js', 'src/js/data/constants.js', 'src/js/core.js'], {
+    seed: {
+      targets: JSON.stringify({ critRate: 70, critDmg: 140, er: 100 }),
+      rvStats: JSON.stringify(['FIGHT_PROP_CRITICAL', 'FIGHT_PROP_CRITICAL_HURT', 'FIGHT_PROP_ATTACK_PERCENT']),
+      recent: JSON.stringify([{ uid: '760720445', nickname: 'Traveler' }]),
+      favorites: JSON.stringify([{ uid: '618285856', nickname: 'Friend' }])
+    }
+  });
+  assert.equal(vm.runInContext('state.targets.critRate', ctx), 70);
+  assert.equal(vm.runInContext('state.targets.critDmg', ctx), 140);
+  assert.equal(vm.runInContext('state.targets.er', ctx), 100);
+  assert.deepEqual([...vm.runInContext('state.rvStats', ctx)], ['FIGHT_PROP_CRITICAL', 'FIGHT_PROP_CRITICAL_HURT', 'FIGHT_PROP_ATTACK_PERCENT']);
+  assert.equal(vm.runInContext('state.recent[0].uid', ctx), '760720445');
+  assert.equal(vm.runInContext('state.recent[0].nickname', ctx), 'Traveler');
+  assert.equal(vm.runInContext('state.favorites[0].uid', ctx), '618285856');
+});
+
+await test('rvStats keep only known artifact stat keys', () => {
+  const ctx = loadBrowserScripts(['src/js/data/texts.js', 'src/js/data/constants.js', 'src/js/core.js']);
+  const clean = vm.runInContext('sanitizeRvStats(["FIGHT_PROP_CRITICAL","__proto__","constructor","FIGHT_PROP_HP","not-a-stat","FIGHT_PROP_CRITICAL"])', ctx);
+  assert.deepEqual([...clean], ['FIGHT_PROP_CRITICAL', 'FIGHT_PROP_HP']);
+  assert.deepEqual([...vm.runInContext('sanitizeRvStats([])', ctx)], []);
+  assert.deepEqual([...vm.runInContext('sanitizeRvStats("nope")', ctx)], ['FIGHT_PROP_CRITICAL', 'FIGHT_PROP_CRITICAL_HURT', 'FIGHT_PROP_ATTACK_PERCENT']);
+});
+
+await test('history entries keep typed bounded snapshots and drop prototype payloads', () => {
+  const storage = createStorage({
+    'history-760720445': JSON.stringify([
+      { t: 1700000000000, level: 60, worldLevel: 9, achievements: 800, abyss: '12-3', stars: 36, characters: 12 },
+      JSON.parse('{"t":1700000001000,"level":60,"worldLevel":9,"achievements":801,"abyss":"12-3","stars":36,"characters":12,"__proto__":{"polluted":true}}'),
+      { t: 'bad', level: 60, worldLevel: 9, achievements: 1, abyss: '1-1', stars: 0, characters: 1 },
+      { t: 1700000002000, level: 999, worldLevel: 9, achievements: 1, abyss: '1-1', stars: 0, characters: 1 }
+    ])
+  });
+  const ctx = loadBrowserScripts(['src/js/data/texts.js', 'src/js/data/constants.js', 'src/js/core.js', 'src/js/services/player.js'], {
+    storage,
+    globals: {
+      t: (key) => key,
+      fetch: async () => new Response('{}')
+    }
+  });
+  const history = vm.runInContext("loadHistory('760720445')", ctx);
+  assert.equal(history.length, 2);
+  assert.equal(history[0].abyss, '12-3');
+  assert.equal(history[1].achievements, 801);
+  assert.equal(history[1].polluted, undefined);
+  assert.equal(vm.runInContext("Object.getPrototypeOf(loadHistory('760720445')[1]) === Object.prototype", ctx), true);
+
+  storage.memory.set('history-760720445', JSON.stringify(Array.from({ length: 30 }, (_, index) => ({
+    t: 1700000000000 + index, level: 50, worldLevel: 8, achievements: index, abyss: '-', stars: 0, characters: 8
+  }))));
+  assert.equal(vm.runInContext("loadHistory('760720445').length", ctx), 20);
+});
+
+await test('favorites import rejects prototype keys and keeps valid exports', () => {
+  const ctx = loadBrowserScripts(['src/js/data/texts.js', 'src/js/data/constants.js', 'src/js/core.js', 'src/js/features/menu.js'], {
+    globals: { renderFavorites() {}, renderRecent() {} }
+  });
+  const valid = vm.runInContext('menuImportList({ app: "genshin-build-card", favorites: [{ uid: "760720445", nickname: "Traveler" }] })', ctx);
+  assert.equal(valid.length, 1);
+  assert.equal(vm.runInContext('sanitizePlayers(menuImportList([{ uid: "760720445", nickname: "Traveler" }]))[0].nickname', ctx), 'Traveler');
+  assert.equal(vm.runInContext('menuImportList(JSON.parse(\'{"favorites":[{"uid":"760720445","__proto__":{"x":1}}]}\'))', ctx), null);
+  assert.equal(vm.runInContext('menuImportList(JSON.parse(\'{"constructor":{"prototype":{}},"favorites":[]}\'))', ctx), null);
+  assert.equal(vm.runInContext('menuImportList({ app: "other-app", favorites: [] })', ctx), null);
+  const cleaned = vm.runInContext('sanitizePlayer({ uid: 760720445, nickname: "A".repeat(80), extra: "<img>", "__proto__": { x: 1 } })', ctx);
+  assert.equal(cleaned.uid, '760720445');
+  assert.equal(cleaned.nickname.length, 60);
+  assert.equal(cleaned.extra, undefined);
+});
+
+await test('GitHub Actions are SHA-pinned and least-privilege', () => {
+  const files = ['.github/workflows/check.yml', '.github/workflows/build-exe.yml'];
+  files.forEach((file) => {
+    const source = read(file);
+    const uses = [...source.matchAll(/uses:\s*([^\s#]+)/g)].map((match) => match[1]);
+    assert.ok(uses.length >= 2, file + ' is missing actions');
+    uses.forEach((ref) => {
+      assert.match(ref, /^[^@]+@[0-9a-f]{40}$/, file + ' has unpinned action ' + ref);
+    });
+    assert.equal(/uses:\s*\S+@v\d/.test(source), false, file + ' still uses a floating tag');
+    assert.match(source, /@[0-9a-f]{40} # v\d+\.\d+\.\d+/);
+  });
+
+  const release = read('.github/workflows/build-exe.yml');
+  assert.match(release, /^permissions:\n  contents: read$/m);
+  assert.equal(/permissions:\n  contents: write\n\njobs:/.test(release), false);
+  const buildJob = release.split('release:')[0];
+  assert.equal(buildJob.includes('contents: write'), false);
+  assert.equal(buildJob.includes('npm ci'), true);
+  assert.equal(buildJob.includes('npm run dist'), true);
+  const releaseJob = release.slice(release.indexOf('release:'));
+  assert.equal(releaseJob.includes('contents: write'), true);
+  assert.equal(releaseJob.includes('npm ci'), false);
+  assert.equal(releaseJob.includes('actions/download-artifact@'), true);
+
+  const check = read('.github/workflows/check.yml');
+  assert.match(check, /permissions:\n  contents: read/);
+  assert.equal(check.includes('contents: write'), false);
 });
 
 console.log('Passed ' + passed + ' security regression tests.');
