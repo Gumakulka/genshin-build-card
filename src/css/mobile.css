@@ -1,5 +1,5 @@
-/* Wersja mobilna. Ładowany jako ostatni arkusz, więc nadpisuje reguły z pozostałych plików.
-   Wszystkie zmiany są w media queries, więc widok na komputerze się nie zmienia. */
+/* Wersja mobilna. Ładowany wcześnie; późniejsze arkusze (unify.css, farm.css, system.css)
+   mogą nadpisać te reguły. Wszystkie zmiany są w media queries, więc widok na komputerze się nie zmienia. */
 html {
   -webkit-text-size-adjust: 100%;
 }

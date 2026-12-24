@@ -553,7 +553,7 @@ body.farm-open {
   }
 }
 
-/* Mobile layout that must win over unify.css / theme.css (those load after mobile.css). */
+/* Mobile layout that must beat unify.css / theme.css. system.css loads last and repeats these winning rules. */
 @media (max-width: 760px) {
   .map-launcher {
     display: none;

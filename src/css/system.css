@@ -1,0 +1,699 @@
+/* Design system: wspólne tokeny, fokus, liczby tabelaryczne, paski przewijania i mikrointerakcje.
+   Ładowany jako ostatni arkusz, więc scala wygląd po unify.css i farm.css.
+   Reguły mobilne z PR układu (siatka zakładek 2×2, ukryty launcher mapy) są tu powtórzone, żeby nadal wygrywały. */
+
+:root {
+  --radius-lg: 20px;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+  --space-1: 8px;
+  --space-2: 12px;
+  --space-3: 16px;
+  --space-4: 22px;
+  --control-h: 40px;
+  --on-accent: #15110b;
+  --focus-ring: var(--accent);
+  --shadow-card: 0 16px 44px rgba(0, 0, 0, 0.28);
+  --shadow-float: 0 24px 70px rgba(0, 0, 0, 0.46);
+  --scroll-thumb: color-mix(in srgb, var(--accent) 58%, var(--border));
+  --scroll-track: color-mix(in srgb, var(--card) 88%, var(--bg));
+  --line: color-mix(in srgb, var(--accent) 30%, var(--border));
+  --surface-2: color-mix(in srgb, var(--card-2) 92%, transparent);
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --on-accent: #15110b;
+  --shadow-card: 0 14px 36px rgba(24, 24, 36, 0.12);
+  --shadow-float: 0 22px 56px rgba(24, 24, 36, 0.16);
+  --scroll-thumb: color-mix(in srgb, var(--accent) 46%, #8d8d99);
+  --scroll-track: #ececf1;
+  color-scheme: light;
+}
+
+:root[data-theme='light'][data-element='Electric'] {
+  --on-accent: #ffffff;
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 2px solid var(--scroll-track);
+  border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 78%, var(--border));
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--scroll-track);
+}
+
+/* Liczby: statystyki, Crit Value, RV, żywica, resety i liczniki materiałów nie skaczą przy odświeżaniu. */
+.stat-row,
+.stat-value,
+.stat-bar,
+.chip-value,
+.sc-stat-value,
+.sc-base,
+.sc-cv,
+.sc-cv b,
+.sc-main-value,
+.sc-rv,
+.sc-sub-value,
+.sc-level,
+.sc-talent-level,
+.sc-art-level,
+.sc-set-count,
+.rv-line,
+.codex-level,
+.codex-table td:last-child,
+.codex-mat-count,
+.tool-big,
+.tool .item-meta,
+.tool .panel > div,
+.farm-reset,
+.farm-live,
+.farm-stat b,
+.farm-chip b,
+.farm-discount,
+.cache-banner,
+.whatif-roll,
+.opt-rank,
+.opt-badge,
+.er-status,
+.desktop-meta,
+table.compare td,
+.advice-value,
+.target-input,
+.plan-item,
+.plan-char {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fokus klawiatury: obrys w kolorze aktywnego żywiołu. */
+:focus {
+  outline: none;
+}
+
+:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+.character:focus-visible,
+.detail-tab:focus-visible,
+.tabbar-item:focus-visible,
+.hub-element:focus-visible,
+.hub-tile:focus-visible,
+.hub-back:focus-visible,
+.hub-close:focus-visible,
+.farm-tab:focus-visible,
+.farm-filter:focus-visible,
+.farm-action:focus-visible,
+.farm-close:focus-visible,
+.farm-pin:focus-visible,
+.farm-cell-pin:focus-visible,
+.action-button:focus-visible,
+.rv-toggle:focus-visible,
+.advice-tab:focus-visible,
+.guide-link:focus-visible,
+.recent-chip:focus-visible,
+.dock-tab:focus-visible,
+.dock-chip:focus-visible,
+.dock-close:focus-visible,
+.dock-size:focus-visible,
+.menu-item:focus-visible,
+.codex-const:focus-visible,
+.codex-talent-head:focus-visible,
+.sc button:focus-visible,
+.controls button:focus-visible,
+.brand-button:focus-visible,
+.map-launcher:focus-visible,
+.desktop-launch:focus-visible,
+.desktop-toggle input:focus-visible,
+.whatif-launch .action-button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.menu-item:focus-visible {
+  background: var(--card-2);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.character-filter:focus-visible,
+.target-input:focus-visible,
+.tool input:focus-visible,
+.tool select:focus-visible,
+.farm-field input:focus-visible,
+.farm-field select:focus-visible,
+.farm-toolbar input:focus-visible,
+.farm-toolbar select:focus-visible,
+.farm-server select:focus-visible,
+.dock-search input:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--glow);
+}
+
+/* Wspólne kontrolki formularzy, przyciski i chipy. */
+input,
+select,
+textarea,
+.character-filter,
+.target-input,
+.tool input,
+.tool select,
+.farm-field input,
+.farm-field select,
+.farm-toolbar input,
+.farm-toolbar select,
+.farm-server select,
+.dock-search input {
+  min-height: var(--control-h);
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.controls button,
+.action-button,
+.rv-toggle,
+.guide-link,
+.recent-chip,
+.dock-chip,
+.dock-close,
+.dock-size,
+.hub-back,
+.hub-close,
+.farm-close,
+.farm-tab,
+.farm-filter,
+.farm-action,
+.advice-tab {
+  min-height: var(--control-h);
+  border-radius: var(--radius-pill);
+}
+
+.detail-tab.active,
+.farm-tab.active,
+.farm-filter.active,
+.farm-pin.active,
+.farm-cell-pin.active,
+.farm-badge,
+.sc-chip.gold,
+.sc-set-count,
+.sc-tag,
+.dock-chip.active,
+.advice-tab.on,
+form button[type='submit'] {
+  color: var(--on-accent);
+}
+
+.rv-toggle.on {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 28%, var(--card-2));
+  border-color: var(--accent);
+}
+
+.hub-tile,
+.hub-element,
+.farm-card,
+.farm-today-card,
+.codex-talent,
+.menu-panel,
+.offline-banner,
+.cache-banner {
+  border-radius: var(--radius);
+}
+
+.hub-tile,
+.hub-element,
+.codex-talent,
+.menu-panel {
+  background: linear-gradient(180deg, var(--card-2), var(--card));
+  border-color: var(--line);
+}
+
+.hub-elements {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.hub,
+.hub-body,
+.hub-intro,
+.tool,
+.tool-wide,
+.tool .panel,
+.tool select,
+.tool input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tool-row {
+  flex-wrap: wrap;
+}
+
+.tool-row select,
+.tool-row input {
+  flex: 1 1 132px;
+}
+
+.hub-header {
+  min-width: 0;
+}
+
+.hub-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hub-back,
+.hub-close {
+  flex: none;
+}
+
+.signature {
+  color: var(--fg);
+  opacity: 0.86;
+}
+
+:root[data-theme='light'] .signature {
+  color: #2c2c34;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+:root[data-theme='light'] {
+  --muted: #54545e;
+}
+
+:root[data-theme='light'] .menu-item.danger {
+  color: #b42318;
+}
+
+.hub-element,
+.hub-tile,
+.farm-tab,
+.farm-filter,
+.farm-action,
+.farm-close,
+.action-button,
+.character,
+.sc-art,
+button.sc-const,
+button.sc-talent,
+.codex-const,
+.advice-tab {
+  transition: transform 0.18s var(--ease, ease), box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease, opacity 0.22s ease;
+}
+
+/* Stany puste, ładowanie i błędy. */
+.hint:not(:empty),
+#result > .hint,
+.hub-body > .hint,
+.loading,
+.loading-skeleton {
+  padding: 14px 16px;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+#result > .hint:not(.offline-banner):not(.cache-banner) {
+  color: var(--fg);
+  border-color: color-mix(in srgb, #e5484d 45%, var(--border));
+}
+
+.offline-banner,
+.cache-banner {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+}
+
+.loading,
+.loading-skeleton {
+  display: flex;
+}
+
+.profile-unavailable {
+  text-align: center;
+}
+
+/* Nagłówek i pasek narzędzi. */
+.topbar {
+  gap: 12px;
+}
+
+.controls button {
+  min-width: 44px;
+  background: var(--card-2);
+  border-color: var(--line);
+}
+
+.controls button:hover,
+.brand-button:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--card-2));
+}
+
+/* Żywioł: poświata karty i aktywnego kafelka. */
+.sc {
+  box-shadow: var(--shadow-float), 0 0 48px color-mix(in srgb, var(--accent) 22%, transparent);
+  transition: box-shadow 0.45s ease, border-color 0.45s ease;
+}
+
+.sc::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(80% 70% at 12% 0%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 62%);
+  opacity: 0.9;
+}
+
+.character.selected {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 2px var(--accent), 0 14px 34px color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+.sc-art:hover,
+.artifact-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+button.sc-const:hover,
+button.sc-talent:hover,
+.codex-const:hover {
+  transform: translateY(-1px) scale(1.06);
+}
+
+.character:active,
+.action-button:active,
+.detail-tab:active,
+.farm-tab:active,
+.hub-tile:active,
+.hub-element:active,
+button.sc-const:active,
+button.sc-talent:active,
+.artifact-card:active,
+.sc-art:active {
+  transform: scale(0.97);
+}
+
+/* Overlaye: to samo rozmycie i uniesienie. */
+.hub,
+.farm-overlay {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.farm-dialog,
+.map-dock,
+.menu-panel,
+.desktop-panel,
+.desktop-toast {
+  box-shadow: var(--shadow-float);
+}
+
+.desktop-panel,
+.desktop-toast,
+.good-preview {
+  border-radius: var(--radius);
+  border-color: var(--line);
+}
+
+.desktop-warning {
+  color: var(--accent-text);
+}
+
+.desktop-launch {
+  min-height: var(--control-h);
+  border-radius: var(--radius-pill);
+  border-color: var(--line);
+}
+
+.map-dock {
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.menu-panel {
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* Jasny motyw: kafelki rzadkości zostają czytelne na jasnym tle. */
+:root[data-theme='light'] .character.rarity-5 {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(224, 169, 59, 0.28), transparent 62%), linear-gradient(180deg, #fff6df, var(--card));
+  border-color: rgba(184, 132, 28, 0.55);
+}
+
+:root[data-theme='light'] .character.rarity-4 {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(166, 122, 214, 0.24), transparent 62%), linear-gradient(180deg, #f4ecff, var(--card));
+  border-color: rgba(138, 92, 184, 0.5);
+}
+
+:root[data-theme='light'] .profile h2 {
+  text-shadow: none;
+}
+
+:root[data-theme='light'] .hero-banner-card {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sc {
+    animation: fx-rise 0.42s var(--ease, ease) backwards;
+  }
+
+  .detail-tab-panel.is-entering {
+    animation: fx-rise 0.32s var(--ease, ease) backwards;
+  }
+
+  .character.selected {
+    transition: transform 0.22s var(--ease, ease), box-shadow 0.35s ease, border-color 0.35s ease;
+  }
+}
+
+@media (hover: none) {
+  .character:hover,
+  .character.selected,
+  .sc-art:hover,
+  .artifact-card:hover,
+  button.sc-const:hover,
+  button.sc-talent:hover,
+  .codex-const:hover,
+  .hub-element:hover,
+  .hub-tile:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc,
+  .detail-tab-panel.is-entering,
+  .character.selected,
+  .sc-art,
+  button.sc-const,
+  button.sc-talent,
+  .hub-element,
+  .hub-tile,
+  .farm-dialog,
+  .hub,
+  .farm-overlay {
+    animation: none;
+    transition: none;
+  }
+
+  .character.selected,
+  .character:hover,
+  .sc-art:hover,
+  button.sc-const:hover,
+  button.sc-talent:hover {
+    transform: none;
+  }
+}
+
+/* Układ mobilny, który musi wygrać z wcześniejszymi arkuszami. */
+@media (max-width: 760px) {
+  .map-launcher {
+    display: none;
+  }
+
+  .detail-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    overflow: visible;
+    border-radius: 16px;
+    scrollbar-width: none;
+  }
+
+  .detail-tab {
+    flex: none;
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+    border-radius: 12px;
+  }
+
+  .sc-bottom {
+    margin-bottom: 42px;
+  }
+
+  .controls button,
+  .action-button,
+  .farm-tab,
+  .farm-filter,
+  .farm-action,
+  .farm-close,
+  .hub-back,
+  .hub-close {
+    min-height: 44px;
+  }
+
+  .farm-toolbar input,
+  .farm-toolbar select,
+  .compare-form input {
+    min-width: 0;
+  }
+
+  .hub-elements {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .detail-grid .column,
+  .artifacts .artifact-card {
+    animation-name: fx-rise;
+  }
+
+  .tool-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tool-row select,
+  .tool-row input {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 430px) {
+  main {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .topbar {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .farm-chips,
+  .farm-inv-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hub-elements {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hub-chars,
+  .characters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .farm-dialog,
+  .hub-body,
+  .profile,
+  .sc,
+  .detail,
+  .panel,
+  .artifact-card {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .controls {
+    gap: 4px;
+  }
+
+  .controls button,
+  .menu-button {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 6px 8px;
+  }
+
+  .brand-logo {
+    width: 26px;
+    height: 26px;
+  }
+
+  .brand-text {
+    max-width: 26vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hub-header {
+    gap: 8px;
+    padding: 10px 8px;
+  }
+
+  .hub-title {
+    font-size: 0.95rem;
+  }
+
+  .hub-back,
+  .hub-close {
+    padding: 8px 10px;
+  }
+
+  .hero h1 {
+    font-size: 1.45rem;
+  }
+}

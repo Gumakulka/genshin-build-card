@@ -1,5 +1,5 @@
 /* Spójny, wyrazisty wygląd całej strony po ekranie startowym: te same powierzchnie, gradientowe ramki, kolor akcentu żywiołu
-   i czcionka nagłówkowa co w karcie postaci. Ładowany jako ostatni, więc nadpisuje starsze reguły. */
+   i czcionka nagłówkowa co w karcie postaci. Ładowany po polish.css; farm.css i system.css ładują się później. */
 :root {
   --radius: 16px;
   --radius-sm: 10px;

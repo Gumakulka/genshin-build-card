@@ -33,7 +33,19 @@ function detailTabsApply() {
   if (!detailGroups) return;
   const available = DETAIL_TABS.filter((tab) => detailGroups[tab.id].length);
   const current = available.some((tab) => tab.id === detailTab) ? detailTab : available[0]?.id;
-  Object.keys(detailGroups).forEach((id) => detailGroups[id].forEach((node) => { node.hidden = id !== current; }));
+  Object.keys(detailGroups).forEach((id) => detailGroups[id].forEach((node) => {
+    const show = id === current;
+    const wasHidden = node.hidden;
+    node.hidden = !show;
+    if (!node.classList) return;
+    if (show && wasHidden) {
+      node.classList.remove('is-entering');
+      if (typeof node.offsetWidth === 'number') void node.offsetWidth;
+      node.classList.add('is-entering');
+    } else if (!show) {
+      node.classList.remove('is-entering');
+    }
+  }));
   detailButtons.forEach((button) => {
     const active = button.dataset.tab === current;
     button.classList.toggle('active', active);

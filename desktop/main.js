@@ -10,7 +10,6 @@ const { createTray } = require('./tray');
 const ROOT = path.join(__dirname, '..');
 const ASSETS = app.isPackaged ? path.join(process.resourcesPath, 'assets') : path.join(ROOT, 'build');
 const HOSTED_URL = 'https://gumakulka.github.io/genshin-build-card/';
-const HIDE_SCROLLBAR_CSS = 'html { scrollbar-width: none; } ::-webkit-scrollbar { display: none; }';
 const BACKGROUND_COLOR = '#0b0b0f';
 const SHOW_FALLBACK_MS = 4000;
 const MAX_CRASH_RELOADS = 3;
@@ -337,10 +336,6 @@ function createWindow(url) {
   win.on('closed', () => clearTimeout(showTimer));
   win.on('show', refreshTray);
   win.on('hide', refreshTray);
-
-  win.webContents.on('did-finish-load', () => {
-    win.webContents.insertCSS(HIDE_SCROLLBAR_CSS).catch((error) => console.error(error));
-  });
 
   win.webContents.on('render-process-gone', (event, details) => {
     console.error('Render process gone:', details.reason);
