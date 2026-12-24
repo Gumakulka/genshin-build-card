@@ -57,10 +57,10 @@ const TRAVELER_AVATARS = { 10000005: true, 10000007: true };
 const HUB_BUILDS = {};
 
 const hub = { open: false, root: null, body: null, title: null, back: null, view: { type: 'home' }, seq: 0 };
-const buildPick = sanitizeObject(loadJsonSetting(BUILD_PICK_KEY, {}));
+const buildPick = sanitizeBuildPick(loadJsonSetting(BUILD_PICK_KEY, {}));
 const buildCustom = {
-  rvStats: sanitizeList(loadJsonSetting('rvStats', DEFAULT_RV), DEFAULT_RV).slice(),
-  targets: Object.assign({}, DEFAULT_TARGETS, sanitizeObject(loadJsonSetting('targets', {})))
+  rvStats: sanitizeRvStats(loadJsonSetting('rvStats', DEFAULT_RV)),
+  targets: sanitizeTargets(loadJsonSetting('targets', {}))
 };
 
 function hubText(pl, en) {
@@ -345,7 +345,7 @@ function syncBuildAwareState() {
   if (!state.last || state.selectedId === null || state.selectedId === undefined) return;
   if (buildMode() !== 'auto') {
     state.rvStats = buildCustom.rvStats.slice();
-    state.targets = Object.assign({}, DEFAULT_TARGETS, buildCustom.targets);
+    state.targets = sanitizeTargets(buildCustom.targets);
     return;
   }
   const details = findDetails(state.last.data, state.selectedId);
@@ -354,7 +354,7 @@ function syncBuildAwareState() {
   const active = resolveActiveBuild(character, state.last.store, details);
   if (!active.build) return;
   state.rvStats = buildRvProps(active.build);
-  state.targets = Object.assign({}, DEFAULT_TARGETS, buildDerivedTargets(active.build));
+  state.targets = sanitizeTargets(buildDerivedTargets(active.build));
 }
 
 function switchToCustomMode() {
@@ -454,7 +454,7 @@ function buildAdvicePanel(character, store, details) {
   const tabs = buildTabs(active.builds, build, (id) => {
     if (showcaseDetails(details)) {
       buildPick[buildPickId(details, character)] = id;
-      saveJsonSetting(BUILD_PICK_KEY, buildPick);
+      saveJsonSetting(BUILD_PICK_KEY, sanitizeBuildPick(buildPick));
       if (typeof renderDetail === 'function') renderDetail();
     } else {
       hub.view = Object.assign({}, hub.view, { buildId: id });
