@@ -168,6 +168,13 @@ table.compare td.better {
   padding: 8px 12px;
 }
 
+.cache-banner {
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: var(--fg);
+}
+
 .guide {
   margin-top: 10px;
   border: 1px solid var(--border);

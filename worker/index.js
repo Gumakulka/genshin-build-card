@@ -9,6 +9,7 @@ const RATE_LIMIT = 60;
 const RATE_WINDOW_MS = 60 * 1000;
 const MIN_BUILDS = 20;
 const BUILDS_TTL_MS = 60 * 60 * 1000;
+const BUILDS_LAST_GOOD_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const AVATARS_TTL_MS = 6 * 60 * 60 * 1000;
 const CHARACTER_TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -26,6 +27,8 @@ const BASE_HEADERS = {
 };
 
 const BUILDS_HEADERS = { ...BASE_HEADERS, "Cache-Control": "public, max-age=3600" };
+const BUILDS_LAST_GOOD_HEADERS = { ...BASE_HEADERS, "Cache-Control": "public, max-age=2592000" };
+const BUILDS_STALE_HEADERS = { ...BASE_HEADERS, "Cache-Control": "public, max-age=60" };
 const AVATARS_HEADERS = { ...BASE_HEADERS, "Cache-Control": "public, max-age=21600" };
 const CHARACTER_HEADERS = { ...BASE_HEADERS, "Cache-Control": "public, max-age=21600" };
 
@@ -56,6 +59,58 @@ function memoGet(key, ttl) {
 function memoSet(key, body) {
   memo.set(key, { time: Date.now(), body });
   if (memo.size > 80) memo.delete(memo.keys().next().value);
+}
+
+function parseBuildsPayload(body) {
+  try {
+    const data = typeof body === "string" ? JSON.parse(body) : body;
+    if (!data || typeof data !== "object" || !data.builds || typeof data.builds !== "object") return null;
+    if (typeof data.updated !== "number" || typeof data.source !== "string") return null;
+    return data;
+  } catch (error) {
+    return null;
+  }
+}
+
+function staleBuildsResponse(payload, cors) {
+  return jsonResponse({
+    updated: payload.updated,
+    source: payload.source,
+    builds: payload.builds,
+    stale: true
+  }, 200, { ...BUILDS_STALE_HEADERS, ...cors });
+}
+
+async function readLastGoodBuilds(cache) {
+  const memoHit = memoGet("builds-last-good", BUILDS_LAST_GOOD_TTL_MS);
+  const fromMemo = parseBuildsPayload(memoHit);
+  if (fromMemo) return fromMemo;
+
+  try {
+    const hit = await cache.match(new Request("https://genshin-proxy.invalid/builds-last-good-v1"));
+    if (!hit) return null;
+    const payload = parseBuildsPayload(await hit.text());
+    if (payload) memoSet("builds-last-good", JSON.stringify({ updated: payload.updated, source: payload.source, builds: payload.builds }));
+    return payload;
+  } catch (error) {
+    return null;
+  }
+}
+
+function storeLastGoodBuilds(body, cache, ctx) {
+  memoSet("builds-last-good", body);
+  if (ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(cache.put(
+      new Request("https://genshin-proxy.invalid/builds-last-good-v1"),
+      new Response(body, { headers: BUILDS_LAST_GOOD_HEADERS })
+    ));
+  }
+}
+
+async function buildsFailure(cache, cors, errorBody) {
+  const lastGood = await readLastGoodBuilds(cache);
+  if (lastGood) return staleBuildsResponse(lastGood, cors);
+  return jsonResponse(errorBody, 502, cors);
 }
 
 function isAllowedOrigin(origin) {
@@ -261,7 +316,11 @@ async function handleBuilds(cors, ctx) {
   const cacheKey = new Request("https://genshin-proxy.invalid/builds-v1");
   const hit = await cache.match(cacheKey);
 
-  if (hit) return new Response(hit.body, { status: 200, headers: { ...BUILDS_HEADERS, ...cors } });
+  if (hit) {
+    const body = await hit.text();
+    if (parseBuildsPayload(body)) storeLastGoodBuilds(body, cache, ctx);
+    return new Response(body, { status: 200, headers: { ...BUILDS_HEADERS, ...cors } });
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GAME8_TIMEOUT_MS);
@@ -276,16 +335,16 @@ async function handleBuilds(cors, ctx) {
       signal: controller.signal
     });
 
-    if (!upstream.ok) return jsonResponse({ error: "Upstream status " + upstream.status }, 502, cors);
+    if (!upstream.ok) return buildsFailure(cache, cors, { error: "Upstream status " + upstream.status });
 
     html = await upstream.text();
   } catch (error) {
-    return jsonResponse({ error: "Upstream unavailable" }, 502, cors);
+    return buildsFailure(cache, cors, { error: "Upstream unavailable" });
   } finally {
     clearTimeout(timer);
   }
 
-  if (html.length > GAME8_MAX_HTML) return jsonResponse({ error: "Upstream too large" }, 502, cors);
+  if (html.length > GAME8_MAX_HTML) return buildsFailure(cache, cors, { error: "Upstream too large" });
 
   const lines = htmlToLines(html).filter((line) => /Main Stats/i.test(line));
   const builds = {};
@@ -296,12 +355,13 @@ async function handleBuilds(cors, ctx) {
   });
 
   if (Object.keys(builds).length < MIN_BUILDS) {
-    return jsonResponse({ error: "Parse failed" }, 502, cors);
+    return buildsFailure(cache, cors, { error: "Parse failed" });
   }
 
   const body = JSON.stringify({ updated: Date.now(), source: GAME8_URL, builds });
 
   memoSet("builds", body);
+  storeLastGoodBuilds(body, cache, ctx);
   ctx.waitUntil(cache.put(cacheKey, new Response(body, { headers: BUILDS_HEADERS })));
 
   return new Response(body, { status: 200, headers: { ...BUILDS_HEADERS, ...cors } });
@@ -505,13 +565,19 @@ function slimCharacter(raw) {
   };
 }
 
-async function handleCharacter(id, url, cors) {
+async function handleCharacter(id, url, cors, ctx) {
   const requested = url.searchParams.get("lang");
   const lang = YATTA_LANGS.has(requested) ? requested : "en";
   const memoKey = "character-" + lang + "-" + id;
 
   const memoHit = memoGet(memoKey, CHARACTER_TTL_MS);
   if (memoHit) return new Response(memoHit, { status: 200, headers: { ...CHARACTER_HEADERS, ...cors } });
+
+  const cache = caches.default;
+  const cacheKey = new Request("https://genshin-proxy.invalid/character-v1-" + lang + "-" + id);
+  const hit = await cache.match(cacheKey);
+
+  if (hit) return new Response(hit.body, { status: 200, headers: { ...CHARACTER_HEADERS, ...cors } });
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
@@ -536,6 +602,7 @@ async function handleCharacter(id, url, cors) {
     const body = JSON.stringify(slim);
 
     memoSet(memoKey, body);
+    ctx.waitUntil(cache.put(cacheKey, new Response(body, { headers: CHARACTER_HEADERS })));
 
     return new Response(body, { status: 200, headers: { ...CHARACTER_HEADERS, ...cors } });
   } catch (error) {
@@ -615,7 +682,7 @@ export default {
 
     if (characterMatch) {
       if (!(await allowed(env, request, "character"))) return tooManyRequests(cors);
-      return handleCharacter(characterMatch[1], url, cors);
+      return handleCharacter(characterMatch[1], url, cors, ctx);
     }
 
     const match = url.pathname.match(/^\/uid\/(\d{9})$/);

@@ -1,6 +1,6 @@
 /* Karta postaci w stylu gabloty: grafika postaci, konstelacje, talenty, broń, statystyki i artefakty w jednym widoku.
    Kolor całej strony zależy od żywiołu otwartej postaci. Dane z Enki, uzupełniane później grafikami z Project Amber.
-   Konstelacje i talenty są przyciskami: dotknięcie pokazuje opis, bo na telefonie nie ma dymków po najechaniu. Ładowany po codex.js. */
+   Konstelacje i talenty są przyciskami: kliknięcie przypina opis, a na komputerze podgląd pojawia się też po najechaniu lub fokusie. Ładowany po codex.js. */
 const SHOWCASE_SPLASH = IMG_URL + 'UI_Gacha_AvatarImg_';
 const SHOWCASE_COMPACT_KEY = 'compact';
 const SHOWCASE_ELEMENTS = ['Fire', 'Water', 'Grass', 'Electric', 'Ice', 'Wind', 'Rock'];
@@ -71,26 +71,15 @@ function showcaseHeader(details, character, store, data, refs) {
   return head;
 }
 
-function showcaseButton(className, label, info, refs) {
-  const node = el('button', className);
-  node.type = 'button';
-  node.title = label;
-  node.setAttribute('aria-label', label);
-  node.info = info;
-  node.addEventListener('click', () => showcaseShowInfo(refs, node));
-  return node;
+function showcaseHoverPreview() {
+  return Boolean(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
 }
 
-function showcaseShowInfo(refs, node) {
-  const wasActive = node.classList.contains('active');
-  refs.consts.concat(refs.talents).forEach((other) => other.classList.remove('active'));
+function showcaseButtons(refs) {
+  return (refs.consts || []).concat(refs.talents || []);
+}
 
-  if (wasActive) {
-    refs.info.hidden = true;
-    return;
-  }
-
-  node.classList.add('active');
+function showcaseFillInfo(refs, node) {
   const info = node.info || {};
   const head = el('div', 'sc-info-head');
   head.append(el('strong', '', info.title || ''), el('span', 'sc-info-meta', info.meta || ''));
@@ -114,6 +103,79 @@ function showcaseShowInfo(refs, node) {
 
   refs.info.replaceChildren(head, body);
   refs.info.hidden = false;
+}
+
+function showcaseMarkActive(refs, node) {
+  showcaseButtons(refs).forEach((other) => {
+    other.classList.toggle('active', other === node);
+    other.setAttribute('aria-expanded', String(other === node || other === refs.pinned));
+  });
+}
+
+function showcaseShowInfo(refs, node) {
+  showcaseMarkActive(refs, node);
+  showcaseFillInfo(refs, node);
+}
+
+function showcaseHideInfo(refs) {
+  showcaseButtons(refs).forEach((other) => {
+    other.classList.remove('active');
+    other.setAttribute('aria-expanded', 'false');
+  });
+  refs.info.hidden = true;
+}
+
+function showcaseRestorePinned(refs) {
+  if (refs.pinned) showcaseShowInfo(refs, refs.pinned);
+  else showcaseHideInfo(refs);
+}
+
+function showcasePreview(refs, node) {
+  if (!showcaseHoverPreview()) return;
+  showcaseShowInfo(refs, node);
+}
+
+function showcaseEndPreview(refs, node) {
+  if (!showcaseHoverPreview()) return;
+  if (refs.previewing && refs.previewing !== node) return;
+  refs.previewing = null;
+  showcaseRestorePinned(refs);
+}
+
+function showcaseTogglePin(refs, node) {
+  if (refs.pinned === node) {
+    refs.pinned = null;
+    node.classList.remove('pinned');
+    showcaseHideInfo(refs);
+    return;
+  }
+  showcaseButtons(refs).forEach((other) => other.classList.remove('pinned'));
+  refs.pinned = node;
+  node.classList.add('pinned');
+  showcaseShowInfo(refs, node);
+}
+
+function showcaseButton(className, label, info, refs) {
+  const node = el('button', className);
+  node.type = 'button';
+  node.title = label;
+  node.setAttribute('aria-label', label);
+  node.setAttribute('aria-expanded', 'false');
+  node.info = info;
+  node.addEventListener('click', () => showcaseTogglePin(refs, node));
+  if (showcaseHoverPreview()) {
+    node.addEventListener('mouseenter', () => {
+      refs.previewing = node;
+      showcasePreview(refs, node);
+    });
+    node.addEventListener('mouseleave', () => showcaseEndPreview(refs, node));
+    node.addEventListener('focus', () => {
+      refs.previewing = node;
+      showcasePreview(refs, node);
+    });
+    node.addEventListener('blur', () => showcaseEndPreview(refs, node));
+  }
+  return node;
 }
 
 function showcaseConsts(unlocked, refs) {
@@ -221,9 +283,35 @@ function showcasePips(prop, value) {
   const box = el('span', 'sc-pips');
   if (!max) return box;
   const count = Math.max(1, Math.min(6, Math.ceil(Number(value) / max - 0.02)));
-  box.title = '\u2248 ' + count + showcaseText(' ulepszeń', ' rolls');
+  const polishRolls = count === 1 ? 'ulepszenie' : count < 5 ? 'ulepszenia' : 'ulepszeń';
+  const englishRolls = count === 1 ? 'roll' : 'rolls';
+  const label = showcaseText(
+    'Szacunek: około ' + count + ' ' + polishRolls + ' (' + formatStat(prop, value) + ' / maks. rzut ' + formatStat(prop, max) + ')',
+    'Estimate: about ' + count + ' ' + englishRolls + ' (' + formatStat(prop, value) + ' / max roll ' + formatStat(prop, max) + ')'
+  );
+  box.title = label;
+  box.setAttribute('aria-label', label);
   for (let index = 0; index < count; index += 1) box.append(el('i'));
   return box;
+}
+
+function showcaseWantedProps(character, store) {
+  const wanted = new Set(Array.isArray(state.rvStats) ? state.rvStats : []);
+  if (typeof hubFindBuild === 'function' && typeof HUB_PROPS !== 'undefined') {
+    const build = hubFindBuild(character, store);
+    if (build && typeof build[3] === 'string') {
+      build[3].split(',').forEach((token) => {
+        if (HUB_PROPS[token]) wanted.add(HUB_PROPS[token]);
+      });
+    }
+  }
+  return wanted;
+}
+
+function showcaseSubClass(prop, wanted) {
+  if (prop === 'FIGHT_PROP_CRITICAL' || prop === 'FIGHT_PROP_CRITICAL_HURT') return ' crit';
+  if (wanted && wanted.has(prop)) return ' useful';
+  return '';
 }
 
 function showcaseCritValue(items) {
@@ -239,13 +327,14 @@ function showcaseCritValue(items) {
   return total;
 }
 
-function showcaseArtifacts(items) {
+function showcaseArtifacts(items, character, store) {
   const wrapper = el('div', 'sc-arts');
   const pieces = getArtifacts(items);
   const scores = pieces.map((item) => artifactRv(item.flat));
   const top = Math.max(...scores);
   const bottom = Math.min(...scores);
   const ranked = pieces.length >= 3 && top > bottom;
+  const wanted = showcaseWantedProps(character, store);
 
   pieces.forEach((item, position) => {
     const flat = item.flat;
@@ -273,8 +362,7 @@ function showcaseArtifacts(items) {
     (flat.reliquarySubstats || []).forEach((raw) => {
       const stat = statLine(raw);
       if (!stat || !stat.prop) return;
-      const crit = stat.prop === 'FIGHT_PROP_CRITICAL' || stat.prop === 'FIGHT_PROP_CRITICAL_HURT';
-      const cell = el('div', 'sc-sub' + (crit ? ' crit' : ''));
+      const cell = el('div', 'sc-sub' + showcaseSubClass(stat.prop, wanted));
       const label = el('span', 'sc-sub-label', showcaseProp(stat.prop));
       label.append(showcasePips(stat.prop, stat.value));
       cell.append(label, el('span', 'sc-sub-value', '+' + formatStat(stat.prop, stat.value)));
@@ -314,6 +402,8 @@ function buildShowcase(details, character, data, store) {
   refs.info = el('div', 'sc-info');
   refs.info.hidden = true;
   refs.info.setAttribute('aria-live', 'polite');
+  refs.pinned = null;
+  refs.previewing = null;
 
   const toggle = el('button', 'sc-toggle');
   toggle.type = 'button';
@@ -330,7 +420,7 @@ function buildShowcase(details, character, data, store) {
   });
   left.append(toggle);
 
-  card.append(refs.background, left, middle, showcaseArtifacts(items), refs.info);
+  card.append(refs.background, left, middle, showcaseArtifacts(items, character, store), refs.info);
   card.setAttribute('aria-label', getCharacterName(character, store));
   return { card, refs };
 }

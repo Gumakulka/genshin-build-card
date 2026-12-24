@@ -48,6 +48,11 @@ button.sc-talent.active {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 16px var(--accent);
 }
 
+button.sc-const.pinned,
+button.sc-talent.pinned {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 18px var(--accent);
+}
+
 .sc-info {
   grid-column: 1 / -1;
   padding: 12px 18px 16px;
