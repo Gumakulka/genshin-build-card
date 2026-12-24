@@ -9,13 +9,14 @@ const ctx = vm.createContext({
   console,
   Date,
   URL,
-  state: { lang: 'en' },
+  state: { lang: 'en', last: null },
   loadSetting: (_key, fallback) => fallback,
   saveSetting() {},
   loadJsonSetting: (_key, fallback) => fallback,
   saveJsonSetting() {}
 });
 vm.runInContext(readFileSync(resolve(root, 'src/js/features/farm.js'), 'utf8'), ctx);
+vm.runInContext(readFileSync(resolve(root, 'src/js/features/map-dock.js'), 'utf8'), ctx);
 const run = (source) => vm.runInContext(source, ctx);
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
@@ -151,6 +152,82 @@ test('pinned ids stay limited to known regions', () => {
   assert.equal(run("farmParsePin('w:Natlan:0').label"), 'Blazing Heart');
   assert.equal(run("farmParsePin('t:Nowhere:0')"), null);
   assert.deepEqual(plain(run("farmSanitizePins(['t:Liyue:1', 't:Liyue:1', 'bad'])")), ['t:Liyue:1']);
+});
+
+test('showcase auto-pin maps characters and weapons, including Traveler', () => {
+  const amber = plain(run(`farmShowcasePins({
+    loaded: true,
+    characters: [{ avatarId: 10000021, name: 'Amber' }],
+    weapons: [{ itemId: 11509, name: 'Mistsplitter Reforged' }]
+  })`));
+  assert.deepEqual(amber.pins, ['t:Mondstadt:0', 'w:Inazuma:0']);
+  assert.equal(amber.skipped.length, 0);
+
+  const traveler = plain(run(`farmShowcasePins({
+    loaded: true,
+    characters: [{ avatarId: 10000005, name: 'Traveler', skillDepotId: 504 }],
+    weapons: []
+  })`));
+  assert.deepEqual(traveler.pins, ['t:Mondstadt:0', 't:Mondstadt:1', 't:Mondstadt:2']);
+});
+
+test('showcase auto-pin skips empty profiles and unknown items', () => {
+  const missing = plain(run('farmShowcasePins({ loaded: false, characters: [], weapons: [] })'));
+  assert.equal(missing.loaded, false);
+  assert.deepEqual(missing.pins, []);
+  assert.match(missing.messageEn, /Load a player profile/);
+
+  const empty = plain(run('farmShowcasePins({ loaded: true, characters: [], weapons: [] })'));
+  assert.equal(empty.empty, true);
+  assert.deepEqual(empty.pins, []);
+
+  const unknown = plain(run(`farmShowcasePins({
+    loaded: true,
+    characters: [{ avatarId: 1, name: 'Unknown Hero' }, { avatarId: 10000005, name: 'Traveler' }],
+    weapons: [{ itemId: 9, name: 'Mystery Blade' }]
+  })`));
+  assert.deepEqual(unknown.pins, []);
+  assert.ok(unknown.skipped.includes('Unknown Hero'));
+  assert.ok(unknown.skipped.includes('Traveler'));
+  assert.ok(unknown.skipped.includes('Mystery Blade'));
+});
+
+test('weekly resin budget uses 1260, 3x30 boss discount, condensed crafts, and over-budget warning', () => {
+  const base = plain(run(`farmWeeklyBudget({
+    talent: 200, weapon: 200, world: 160, leyMora: 140, leyExp: 140, artifacts: 200,
+    fragile: 0, transient: 0, condensed: true
+  }, 3, Date.UTC(2026, 11, 21, 5, 0, 0), 'eu')`));
+  assert.equal(base.natural, 1260);
+  assert.equal(base.budget, 1260);
+  assert.equal(base.bosses.spent, 90);
+  assert.equal(base.allocated, 1040);
+  assert.equal(base.remaining, 130);
+  assert.equal(base.over, false);
+  assert.equal(base.condensedCrafts, 15);
+  assert.equal(base.dailyPace, 180);
+
+  const bonus = plain(run(`farmWeeklyBudget({ talent: 0, fragile: 1, transient: 1 }, 0)`));
+  assert.equal(bonus.budget, 1260 + 120);
+
+  const over = plain(run(`farmWeeklyBudget({
+    talent: 400, weapon: 400, world: 400, leyMora: 200, leyExp: 200, artifacts: 400
+  }, 4)`));
+  assert.equal(over.bosses.spent, 150);
+  assert.equal(over.over, true);
+  assert.ok(over.remaining < 0);
+});
+
+test('map dock preset URLs stay on https allowlisted hosts', () => {
+  assert.equal(run("mapSafeUrl('javascript:alert(1)')"), '');
+  assert.equal(run("mapSafeUrl('http://genshin-impact-map.appsample.com/')"), '');
+  assert.equal(run("mapSafeUrl('https://evil.example/location?names=Domain')"), '');
+  ['artifacts', 'ore', 'specialties', 'bosses', 'domains'].forEach((id) => {
+    const url = run(`mapPresetUrl('${id}')`);
+    assert.ok(url.startsWith('https://genshin-impact-map.appsample.com/'), id + ' url');
+    assert.equal(run(`mapSafeUrl(${JSON.stringify(url)})`).startsWith('https://'), true);
+  });
+  assert.equal(run("mapPresetUrl('missing')"), '');
+  assert.ok(run("mapSafeUrl('https://act.hoyolab.com/ys/app/interactive-map/index.html')").startsWith('https://act.hoyolab.com/'));
 });
 
 console.log('Passed ' + passed + ' farm regression tests.');

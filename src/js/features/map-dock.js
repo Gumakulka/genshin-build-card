@@ -2,10 +2,18 @@
    Wyszukiwanie nie zmienia już głównej mapy. */
 const MAP_HOME = 'https://genshin-impact-map.appsample.com/';
 const MAP_BASE = MAP_HOME + 'location?names=';
+const MAP_HOYOLAB = 'https://act.hoyolab.com/ys/app/interactive-map/index.html';
 const MAP_OTHER = [
-  ['HoYoLAB', 'https://act.hoyolab.com/ys/app/interactive-map/index.html'],
+  ['HoYoLAB', MAP_HOYOLAB],
   ['Kongying Tavern', 'https://yuanshen.site/'],
   ['AppSample', MAP_HOME]
+];
+const MAP_PRESETS = [
+  { id: 'artifacts', pl: 'Fodder artefaktów', en: 'Artifact fodder', names: 'Artifact' },
+  { id: 'ore', pl: 'Kryształy i ruda', en: 'Crystal ore', names: 'Crystal Chunk,Magical Crystal Chunk,White Iron Chunk,Iron Chunk' },
+  { id: 'specialties', pl: 'Specjały lokalne', en: 'Local specialties', names: 'Jueyun Chili,Calla Lily,Qingxin,Small Lamp Grass,Violetgrass,Cecilia,Silk Flower,Dandelion Seed,Glaze Lily,Philanemo Mushroom,Cor Lapis,Wolfhook,Noctilucous Jade,Windwheel Aster,Valberry,Starconch,Crystal Marrow,Sea Ganoderma,Naku Weed,Dendrobium,Sakura Bloom,Amakumo Fruit,Sango Pearl,Onikabuto,Fluorescent Fungus,Nilotpala Lotus,Kalpalata Lotus,Rukkhashava Mushrooms,Padisarah' },
+  { id: 'bosses', pl: 'Bossowie', en: 'Bosses', names: 'Anemo Hypostasis,Cryo Regisvine,Electro Hypostasis,Oceanid,Pyro Regisvine,Geo Hypostasis,Primo Geovishap,Cryo Hypostasis,Maguu Kenki,Pyro Hypostasis,Perpetual Mechanical Array,Hydro Hypostasis,Electro Regisvine,Thunder Manifestation,Aeonblight Drake,Dendro Hypostasis,Setekh Wenut' },
+  { id: 'domains', pl: 'Domeny', en: 'Domains', names: 'Domain' }
 ];
 
 const SPECIALTY_NAMES = [
@@ -24,6 +32,7 @@ const dock = {
   wide: false,
   mode: 'home',
   searchNames: '',
+  preset: '',
   loadedHome: false,
   loadedSearch: '',
   timer: null,
@@ -32,12 +41,41 @@ const dock = {
 
 const dockNodes = {};
 
+function mapSafeUrl(url) {
+  try {
+    const parsed = new URL(String(url));
+    if (parsed.protocol !== 'https:') return '';
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'genshin-impact-map.appsample.com' && host !== 'act.hoyolab.com' && host !== 'yuanshen.site') return '';
+    if (parsed.username || parsed.password) return '';
+    return parsed.href;
+  } catch (error) {
+    return '';
+  }
+}
+
 function mapUrl(names) {
-  return names ? MAP_BASE + encodeURIComponent(names) : MAP_HOME;
+  const clean = cleanSearch(names);
+  const url = clean ? MAP_BASE + encodeURIComponent(clean) : MAP_HOME;
+  return mapSafeUrl(url) || MAP_HOME;
 }
 
 function cleanSearch(value) {
-  return String(value).replace(/[^A-Za-z0-9 ,'\-().:+&!]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return String(value).replace(/[^A-Za-z0-9 ,'\-().:+&!]/g, '').replace(/\s+/g, ' ').trim().slice(0, 480);
+}
+
+function mapPreset(id) {
+  return MAP_PRESETS.find((item) => item.id === id) || null;
+}
+
+function mapPresetUrl(id) {
+  const preset = mapPreset(id);
+  return preset ? mapUrl(preset.names) : '';
+}
+
+function mapDockText(pl, en) {
+  if (typeof gt === 'function') return gt(pl, en);
+  return typeof state !== 'undefined' && state.lang === 'pl' ? pl : en;
 }
 
 function createMapFrame(title) {
@@ -79,6 +117,7 @@ function loadSearchMap() {
 
 function setMapMode(mode) {
   dock.mode = mode;
+  if (mode === 'home') dock.preset = '';
 
   dockNodes.homeFrame.hidden = mode !== 'home';
   dockNodes.searchFrame.hidden = mode !== 'search';
@@ -93,33 +132,62 @@ function setMapMode(mode) {
   else loadSearchMap();
 }
 
+function mapDockApplyPreset(id) {
+  const preset = mapPreset(id);
+  if (!preset) return false;
+  const url = mapPresetUrl(preset.id);
+  if (!url) return false;
+  dock.preset = preset.id;
+  dock.searchNames = cleanSearch(preset.names);
+  if (dockNodes.input) dockNodes.input.value = preset.names.slice(0, 80);
+  setMapMode('search');
+  return true;
+}
+
+function mapDockOpenPreset(id) {
+  if (!dock.built) return false;
+  if (!mapPreset(id)) return false;
+  setDockOpen(true);
+  return mapDockApplyPreset(id);
+}
+
 function renderDock() {
   if (!dock.built) return;
 
-  setLabel(dockNodes.title, 'map', dock.mode === 'home' ? gt('Mapa Teyvatu', 'Teyvat map') : gt('Szukaj znaczników', 'Marker search'));
-  setLabel(dockNodes.close, 'x', gt('Zamknij', 'Close'));
+  setLabel(dockNodes.title, 'map', dock.mode === 'home' ? mapDockText('Mapa Teyvatu', 'Teyvat map') : mapDockText('Szukaj znaczników', 'Marker search'));
+  setLabel(dockNodes.close, 'x', mapDockText('Zamknij', 'Close'));
   dockNodes.size.replaceChildren(icon(dock.wide ? 'minimize-2' : 'maximize-2'));
-  dockNodes.size.title = dock.wide ? gt('Węższy panel', 'Narrower panel') : gt('Szerszy panel', 'Wider panel');
-  setLabel(dockNodes.launcher, 'map', gt('Mapa', 'Map'));
+  dockNodes.size.title = dock.wide ? mapDockText('Węższy panel', 'Narrower panel') : mapDockText('Szerszy panel', 'Wider panel');
+  setLabel(dockNodes.launcher, 'map', mapDockText('Mapa', 'Map'));
 
-  dockNodes.homeTab.textContent = gt('Mapa Teyvatu', 'Teyvat map');
-  dockNodes.searchTab.textContent = gt('Szukaj znaczników', 'Marker search');
+  dockNodes.homeTab.textContent = mapDockText('Mapa Teyvatu', 'Teyvat map');
+  dockNodes.searchTab.textContent = mapDockText('Szukaj znaczników', 'Marker search');
+
+  if (dockNodes.presets) {
+    dockNodes.presets.replaceChildren();
+    MAP_PRESETS.forEach((preset) => {
+      const chip = el('button', 'dock-chip' + (dock.preset === preset.id ? ' active' : ''), mapDockText(preset.pl, preset.en));
+      chip.type = 'button';
+      chip.addEventListener('click', () => mapDockApplyPreset(preset.id));
+      dockNodes.presets.append(chip);
+    });
+  }
 
   if (dock.mode === 'home') {
-    dockNodes.hint.textContent = gt('Pełna mapa Teyvatu. Do szukania materiałów użyj karty „Szukaj znaczników”.', 'Full Teyvat map. Use the “Marker search” tab to find materials.');
-    dockNodes.note.textContent = gt('Mapa pochodzi z AppSample. Jeśli się nie pokazuje, otwórz ją w nowej karcie.', 'The map comes from AppSample. If it does not show, open it in a new tab.');
-    dockNodes.open.href = MAP_HOME;
+    dockNodes.hint.textContent = mapDockText('Pełna mapa Teyvatu. Szybkie trasy farmienia są na chipach poniżej.', 'Full Teyvat map. Farming route chips are below.');
+    dockNodes.note.textContent = mapDockText('Mapa pochodzi z AppSample. Jeśli się nie pokazuje, otwórz ją w nowej karcie.', 'The map comes from AppSample. If it does not show, open it in a new tab.');
+    dockNodes.open.href = mapSafeUrl(MAP_HOME) || MAP_HOME;
   } else {
-    dockNodes.hint.textContent = gt('Wpisz angielską nazwę znacznika, np. Jueyun Chili. Wyniki pojawią się na osobnej mapie.', 'Enter an English marker name, e.g. Jueyun Chili. Results will appear on a separate map.');
-    dockNodes.input.placeholder = gt('Szukaj znacznika, np. Jueyun Chili', 'Search a marker, e.g. Jueyun Chili');
-    dockNodes.note.textContent = gt('Wyniki wyszukiwania pochodzą z AppSample. Baza znaczników kończy się na Sumeru.', 'Search results come from AppSample. The marker database ends at Sumeru.');
+    dockNodes.hint.textContent = mapDockText('Wpisz angielską nazwę znacznika albo wybierz preset farmienia.', 'Enter an English marker name or pick a farming preset.');
+    dockNodes.input.placeholder = mapDockText('Szukaj znacznika, np. Jueyun Chili', 'Search a marker, e.g. Jueyun Chili');
+    dockNodes.note.textContent = mapDockText('Wyniki wyszukiwania pochodzą z AppSample. Baza znaczników kończy się na Sumeru.', 'Search results come from AppSample. The marker database ends at Sumeru.');
     dockNodes.open.href = mapUrl(dock.searchNames);
   }
 
-  dockNodes.searchButton.textContent = gt('Szukaj', 'Search');
-  dockNodes.homeSkeleton.textContent = gt('Ładowanie mapy...', 'Loading the map...');
-  dockNodes.searchSkeleton.textContent = gt('Ładowanie wyników...', 'Loading results...');
-  setLabel(dockNodes.open, 'external-link', gt('Otwórz w nowej karcie', 'Open in a new tab'));
+  dockNodes.searchButton.textContent = mapDockText('Szukaj', 'Search');
+  dockNodes.homeSkeleton.textContent = mapDockText('Ładowanie mapy...', 'Loading the map...');
+  dockNodes.searchSkeleton.textContent = mapDockText('Ładowanie wyników...', 'Loading results...');
+  setLabel(dockNodes.open, 'external-link', mapDockText('Otwórz w nowej karcie', 'Open in a new tab'));
 }
 
 function setDockOpen(open) {
@@ -130,9 +198,14 @@ function setDockOpen(open) {
   document.body.classList.toggle('map-open', open);
 }
 
-function mapDockOpen() {
+function mapDockOpen(preset) {
   if (!dock.built) return;
   setDockOpen(true);
+  if (preset && preset !== 'search' && mapDockApplyPreset(preset)) return;
+  if (preset === 'search' && dock.searchNames) {
+    setMapMode('search');
+    return;
+  }
   setMapMode('home');
 }
 
@@ -204,13 +277,17 @@ function buildDockBody() {
 
   dockNodes.searchForm.addEventListener('submit', (event) => {
     event.preventDefault();
+    dock.preset = '';
     dock.searchNames = cleanSearch(dockNodes.input.value);
     renderDock();
     setMapMode('search');
   });
 
   dockNodes.searchForm.append(dockNodes.input, dockNodes.searchButton, datalist);
-  body.append(buildMapTabs(), dockNodes.hint, dockNodes.searchForm);
+  dockNodes.presets = el('div', 'dock-chips');
+  dockNodes.presets.setAttribute('role', 'group');
+  dockNodes.presets.setAttribute('aria-label', 'Farming map presets');
+  body.append(buildMapTabs(), dockNodes.hint, dockNodes.presets, dockNodes.searchForm);
   return body;
 }
 
@@ -225,8 +302,10 @@ function buildDockFooter() {
   footer.append(dockNodes.note, dockNodes.open);
 
   MAP_OTHER.forEach(([label, url]) => {
+    const href = mapSafeUrl(url);
+    if (!href) return;
     const link = el('a', 'guide-link', label);
-    link.href = url;
+    link.href = href;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     footer.append(link);
@@ -268,5 +347,7 @@ function buildDock() {
   renderDock();
 }
 
-languageHooks.push(renderDock);
-buildDock();
+if (typeof document !== 'undefined' && typeof el === 'function' && typeof languageHooks !== 'undefined') {
+  languageHooks.push(renderDock);
+  buildDock();
+}
