@@ -39,15 +39,70 @@ class Node {
   addEventListener(key, fn) { (this.events[key] ||= []).push(fn); }
   fire(key, extra = {}) { const event = { key: '', prevented: false, preventDefault() { this.prevented = true; }, ...extra }; (this.events[key] || []).forEach((fn) => fn(event)); return event; }
   focus() { document.activeElement = this; }
+  get isConnected() {
+    let node = this;
+    const seen = new Set();
+    while (node) {
+      if (seen.has(node)) return false;
+      seen.add(node);
+      if (!node.parentNode) return node !== this;
+      node = node.parentNode;
+    }
+    return false;
+  }
+  matches(selector) {
+    if (!selector) return false;
+    if (selector.includes(',')) return selector.split(',').some((part) => this.matches(part.trim()));
+    if (selector.startsWith('#')) return this.id === selector.slice(1);
+    const attr = selector.match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
+    if (attr) {
+      const key = attr[1].startsWith('data-') ? attr[1].slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase()) : attr[1];
+      const value = attr[1].startsWith('data-') ? this.dataset[key] : this.attributes[attr[1]];
+      return attr[2] === undefined ? value !== undefined : String(value) === attr[2];
+    }
+    const parts = selector.split(/(?=\.|\[)/).filter(Boolean);
+    return parts.every((part) => {
+      if (part.startsWith('.')) return this.classList.contains(part.slice(1));
+      return this.matches(part);
+    });
+  }
   querySelector(selector) {
     for (const child of this.children) {
-      if (selector.startsWith('.') && child.classList.contains(selector.slice(1))) return child;
-      if (selector.startsWith('#') && child.id === selector.slice(1)) return child;
+      if (child.matches(selector) || (selector.startsWith('.') && child.classList.contains(selector.slice(1))) || (selector.startsWith('#') && child.id === selector.slice(1))) return child;
       const descendant = child.querySelector(selector);
       if (descendant) return descendant;
     }
     return null;
   }
+  querySelectorAll(selector) {
+    const found = [];
+    const visit = (node) => {
+      node.children.forEach((child) => {
+        if (child.matches(selector) || (selector.startsWith('.') && child.classList.contains(selector.slice(1))) || (selector.startsWith('#') && child.id === selector.slice(1))) found.push(child);
+        visit(child);
+      });
+    };
+    visit(this);
+    return found;
+  }
+  closest(selector) {
+    let node = this;
+    while (node) {
+      if (node.matches && node.matches(selector)) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+  replaceWith(node) {
+    if (!this.parentNode) return;
+    const parent = this.parentNode;
+    node.remove();
+    const index = parent.children.indexOf(this);
+    node.parentNode = parent;
+    parent.children.splice(index, 1, node);
+    this.parentNode = null;
+  }
+  setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }
 }
 const state = { lang: 'pl', last: null, detailBox: new Node('div') };
 const saved = {};
@@ -267,5 +322,156 @@ test('unavailable profile notice is localized in English', () => {
   assert.match(profile.textContent, /Profile unavailable/);
   assert.match(profile.textContent, /character showcase may still be visible/);
 });
+
+document.body = document.body || new Node('body');
+document.documentElement = document.documentElement || new Node('html');
+document.createElement = (tag) => new Node(tag);
+if (!document.body.classList) document.body.classList = new Node('body').classList;
+
+const b4Saved = {};
+const b4State = {
+  lang: 'en',
+  last: null,
+  selectedId: 10000021,
+  detailBox: new Node('div'),
+  targets: { critRate: 70, critDmg: 140, er: 100 },
+  rvStats: ['FIGHT_PROP_CRITICAL', 'FIGHT_PROP_CRITICAL_HURT', 'FIGHT_PROP_ATTACK_PERCENT']
+};
+let b4Mode = 'custom';
+const travelerStore = {
+  characters: {
+    10000021: { Element: 'Fire', SideIconName: 'UI_AvatarIcon_Side_Ambor', NameTextMapHash: 1, QualityType: 'QUALITY_PURPLE' },
+    10000005: { Element: 'None', SideIconName: 'UI_AvatarIcon_Side_PlayerBoy', NameTextMapHash: 2, QualityType: 'QUALITY_ORANGE' },
+    10000117: { Element: 'Fire', SideIconName: 'UI_AvatarIcon_Side_MannequinBoy', NameTextMapHash: 3, QualityType: 'QUALITY_ORANGE' }
+  },
+  characterVariants: {
+    '10000005-502': { Element: 'Fire', SideIconName: 'UI_AvatarIcon_Side_PlayerBoy', NameTextMapHash: 2, SkillOrder: [100541, 10097, 10098] },
+    '10000117-11702': { Element: 'Fire', SideIconName: 'UI_AvatarIcon_Side_MannequinBoy', NameTextMapHash: 3, SkillOrder: [11171, 11172, 111751] }
+  },
+  loc: { en: { 1: 'Amber', 2: 'Traveler', 3: 'Manekin' } }
+};
+b4State.last = {
+  store: travelerStore,
+  data: {
+    playerInfo: { nickname: 'Tester', showAvatarInfoList: [{ avatarId: 10000021, level: 90 }, { avatarId: 10000005, level: 80 }, { avatarId: 10000117, level: 70 }] },
+    avatarInfoList: [
+      { avatarId: 10000021, skillDepotId: 2101, fightPropMap: { 2000: 12000, 2001: 1800, 2002: 700, 20: 0.5, 22: 1.2, 23: 1.1, 28: 40 }, equipList: [] },
+      { avatarId: 10000005, skillDepotId: 502, fightPropMap: { 2000: 11000, 2001: 1500, 2002: 600, 20: 0.4, 22: 0.8, 23: 1.3, 28: 80 }, equipList: [] },
+      { avatarId: 10000117, skillDepotId: 11702, fightPropMap: { 2000: 10000, 2001: 1400, 2002: 650, 20: 0.3, 22: 0.7, 23: 1.0, 28: 20 }, equipList: [] }
+    ]
+  }
+};
+
+document.querySelector = (selector) => document.body.querySelector(selector) || b4State.detailBox.querySelector(selector);
+document.querySelectorAll = (selector) => document.body.querySelectorAll(selector).concat(b4State.detailBox.querySelectorAll(selector));
+document.getElementById = (id) => document.querySelector('#' + id);
+
+const b4Window = { scrollX: 0, scrollY: 640, scrollTo(x, y) { if (typeof x === 'object') { this.scrollX = x.left || 0; this.scrollY = x.top || 0; } else { this.scrollX = x; this.scrollY = y; } } };
+const b4Result = new Node('div');
+const b4Input = new Node('input');
+const b4Ctx = vm.createContext({
+  console,
+  document,
+  window: b4Window,
+  state: b4State,
+  result: b4Result,
+  input: b4Input,
+  languageHooks: [],
+  MutationObserver: class { observe() {} },
+  requestAnimationFrame: (fn) => fn(),
+  el: (tag, cls, text) => new Node(tag, cls, text),
+  icon: () => new Node('span', 'ico'),
+  t: (key) => key,
+  propName: (prop) => prop,
+  progressRow: (name, value, target) => new Node('div', 'stat-bar', name + ' ' + value + ' / ' + target),
+  statRow: (name, value) => new Node('div', 'stat-row', name + ' ' + value),
+  loadSetting: (key, fallback) => b4Saved[key] || fallback,
+  saveSetting: (key, value) => { b4Saved[key] = value; },
+  saveJsonSetting() {},
+  buildMode: () => b4Mode,
+  setBuildMode: (mode) => { b4Mode = mode === 'custom' ? 'custom' : 'auto'; },
+  rememberCustomStats() {},
+  switchToCustomMode() { b4Mode = 'custom'; },
+  syncBuildAwareState() {},
+  resolveCharacter: (store, avatarId, skillDepotId) => (store.characterVariants && store.characterVariants[String(avatarId) + '-' + skillDepotId]) || store.characters[avatarId] || null,
+  getCharacterName: (character) => (character && travelerStore.loc.en[character.NameTextMapHash]) || 'Unknown',
+  renderDetail() {},
+  MAX_ROLLS: { FIGHT_PROP_CRITICAL: 3.9, FIGHT_PROP_CRITICAL_HURT: 7.8, FIGHT_PROP_ATTACK_PERCENT: 5.8 },
+  DMG_PROPS: {},
+  DEFAULT_TARGETS: { critRate: 70, critDmg: 140, er: 100 }
+});
+vm.runInContext(readFileSync(resolve(root, 'src/js/ui/characters.js'), 'utf8'), b4Ctx);
+vm.runInContext(`
+renderDetail = function () {
+  state.detailBox.textContent = '';
+  const details = findDetails(state.last.data, state.selectedId);
+  const character = resolveCharacter(state.last.store, details.avatarId, details.skillDepotId);
+  if (!character || !character.SideIconName) throw new Error('Missing variant for ' + state.selectedId);
+  const panel = el('div', 'detail');
+  const head = el('div', 'detail-head');
+  head.append(el('h4', '', getCharacterName(character, state.last.store)));
+  panel.append(head, el('section', 'sc'), el('section', 'codex'));
+  const grid = el('div', 'detail-grid');
+  grid.append(buildStatsPanel(details), buildTargetsPanel(), buildRvPanel());
+  const advice = el('div', 'panel advice');
+  advice.append(el('button', 'advice-tab on', 'DPS'));
+  grid.append(advice);
+  panel.append(grid, el('details', 'guide'));
+  const artifacts = el('div', 'panel');
+  artifacts.append(el('div', 'artifacts'));
+  panel.append(artifacts);
+  state.detailBox.append(panel);
+};
+`, b4Ctx);
+vm.runInContext(readFileSync(resolve(root, 'src/js/ui/detail-tabs.js'), 'utf8'), b4Ctx);
+vm.runInContext(readFileSync(resolve(root, 'src/js/features/tabbar.js'), 'utf8'), b4Ctx);
+const b4Run = (source) => vm.runInContext(source, b4Ctx);
+b4Run('renderDetail()');
+b4Run("detailTabsShow('analysis')");
+test('B4 starts on analysis tab', () => assert.equal(b4State.detailBox.querySelector('#detail-panel-analysis').hidden, false));
+
+const targetInput = b4State.detailBox.querySelector('.target-input');
+targetInput.focus();
+targetInput.value = '77';
+targetInput.fire('change');
+test('editing a target keeps the analysis tab active', () => assert.equal(b4State.detailBox.querySelector('#detail-panel-analysis').hidden, false));
+test('editing a target keeps card hidden on mobile analysis', () => assert.equal(b4State.detailBox.querySelector('#detail-panel-card').hidden, true));
+test('editing a target preserves focus on the input', () => assert.equal(document.activeElement && document.activeElement.dataset.target, 'critRate'));
+test('editing a target keeps the same input node when refreshed in place', () => assert.equal(targetInput.isConnected, true));
+test('editing a target stores the new value', () => assert.equal(b4State.targets.critRate, 77));
+
+b4Run("detailTabsShow('analysis')");
+const rvToggle = b4State.detailBox.querySelector('[data-rv="FIGHT_PROP_CRITICAL"]');
+rvToggle.focus();
+rvToggle.fire('click');
+test('toggling an RV stat keeps the analysis tab active', () => assert.equal(b4State.detailBox.querySelector('#detail-panel-analysis').hidden, false));
+test('toggling an RV stat preserves focus on the toggle', () => assert.equal(document.activeElement && document.activeElement.dataset.rv, 'FIGHT_PROP_CRITICAL'));
+
+b4Run("detailTabsShow('artifacts')");
+const preset = b4State.detailBox.querySelector('.advice-tab');
+preset.focus();
+b4State.targets.critRate = 55;
+b4Run('renderDetail()');
+test('changing a build preset keeps the artifacts tab active', () => assert.equal(b4State.detailBox.querySelector('#detail-panel-artifacts').hidden, false));
+test('changing a build preset preserves focus on the preset control', () => assert.equal(document.activeElement && document.activeElement.classList.contains('advice-tab'), true));
+test('same-character refresh keeps the saved mobile scroll position', () => assert.equal(b4Window.scrollY, 640));
+
+const pinned = new Node('button', 'sc-talent pinned active', 'Talent');
+const info = new Node('div', 'sc-info', ' stale talent info');
+info.hidden = false;
+b4State.detailBox.append(pinned, info);
+b4Run("detailTabsShow('card')");
+test('switching tabs dismisses a stuck showcase popover', () => assert.equal(info.hidden, true));
+test('switching tabs unpins the previous talent control', () => assert.equal(pinned.classList.contains('pinned'), false));
+
+b4Run("detailTabsShow('analysis')");
+b4Run('selectCharacter(10000005)');
+test('selecting Traveler resets the detail tab to card', () => assert.equal(b4State.detailBox.querySelector('#detail-panel-card').hidden, false));
+test('Traveler variant renders without error', () => assert.match(b4State.detailBox.textContent, /Traveler/));
+b4Run("detailTabsShow('analysis')");
+b4Run('selectCharacter(10000117)');
+test('selecting Manekin resets the detail tab to card', () => assert.equal(b4State.detailBox.querySelector('#detail-panel-card').hidden, false));
+test('Manekin variant renders without error', () => assert.match(b4State.detailBox.textContent, /Manekin/));
+test('character switch records the new selected id', () => assert.equal(String(b4State.selectedId), '10000117'));
 
 console.log('Passed ' + passed + ' UI logic tests. DOM is simulated; browser layout is not tested.');
