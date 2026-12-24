@@ -4,6 +4,9 @@ const UPSTREAM_TIMEOUT_MS = 15000;
 const GAME8_URL = "https://game8.co/games/Genshin-Impact/archives/530535";
 const GAME8_TIMEOUT_MS = 20000;
 const GAME8_MAX_HTML = 6000000;
+const UID_MAX_BODY = 2000000;
+const RATE_LIMIT = 60;
+const RATE_WINDOW_MS = 60 * 1000;
 const MIN_BUILDS = 20;
 const BUILDS_TTL_MS = 60 * 60 * 1000;
 const AVATARS_TTL_MS = 6 * 60 * 60 * 1000;
@@ -174,18 +177,75 @@ function parseLine(line) {
   return { name, entry: [role, extractSets(desc), mains, subs] };
 }
 
-/* Limit żądań: używa bindingu Rate Limiting (RATE_LIMITER), jeśli został dodany do Workera.
-   Bez bindingu limit jest wyłączony, bo Cache API nie działa na domenie workers.dev. */
-async function allowed(env, request, route) {
-  if (!env || !env.RATE_LIMITER || typeof env.RATE_LIMITER.limit !== "function") return true;
+const fallbackHits = new Map();
+let warnedMissingLimiter = false;
 
+function fallbackAllowed(key) {
+  const now = Date.now();
+  const hit = fallbackHits.get(key);
+
+  if (!hit || now - hit.start >= RATE_WINDOW_MS) {
+    fallbackHits.set(key, { start: now, count: 1 });
+    if (fallbackHits.size > 5000) fallbackHits.delete(fallbackHits.keys().next().value);
+    return true;
+  }
+
+  hit.count += 1;
+  return hit.count <= RATE_LIMIT;
+}
+
+async function readLimitedText(response, max) {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > max) return null;
+
+  if (!response.body || typeof response.body.getReader !== "function") {
+    const text = await response.text();
+    return text.length > max ? null : text;
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      try { await reader.cancel(); } catch (error) { /* ignore */ }
+      return null;
+    }
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  chunks.forEach((chunk) => {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  });
+  return new TextDecoder().decode(bytes);
+}
+
+/* Limit żądań: binding RATE_LIMITER z wrangler.toml. Bez bindingu — limit w pamięci izolatu.
+   Błąd limit() zamyka dostęp (429), zamiast przepuszczać żądanie. */
+async function allowed(env, request, route) {
   const ip = request.headers.get("CF-Connecting-Ip") || "unknown";
+  const key = route + ":" + ip;
+
+  if (!env || !env.RATE_LIMITER || typeof env.RATE_LIMITER.limit !== "function") {
+    if (!warnedMissingLimiter) {
+      console.warn("RATE_LIMITER binding missing; using in-memory fallback");
+      warnedMissingLimiter = true;
+    }
+    return fallbackAllowed(key);
+  }
 
   try {
-    const { success } = await env.RATE_LIMITER.limit({ key: route + ":" + ip });
-    return success;
+    const { success } = await env.RATE_LIMITER.limit({ key });
+    return success === true;
   } catch (error) {
-    return true;
+    return false;
   }
 }
 
@@ -502,7 +562,10 @@ async function handleUid(id, cors) {
       return jsonResponse({ error: "Upstream unavailable" }, upstream.ok ? 502 : upstream.status, cors);
     }
 
-    return new Response(upstream.body, { status: upstream.status, headers: { ...BASE_HEADERS, ...cors } });
+    const text = await readLimitedText(upstream, UID_MAX_BODY);
+    if (text === null) return jsonResponse({ error: "Upstream too large" }, 502, cors);
+
+    return new Response(text, { status: upstream.status, headers: { ...BASE_HEADERS, ...cors } });
   } catch (error) {
     return jsonResponse({ error: "Upstream unavailable" }, 502, cors);
   } finally {
