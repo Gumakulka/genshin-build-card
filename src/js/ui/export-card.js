@@ -201,7 +201,9 @@ async function exportCardDraw(data, store, details) {
     loadFirstCanvasUrl(splashUrls),
     loadFirstCanvasUrl(namecardUrls),
     loadCanvasImage(weapon ? weapon.flat.icon : null),
-    element && /^[A-Za-z]+$/.test(element) ? loadCanvasUrl(EXPORT_ELEMENT_ICON + element + '.png') : Promise.resolve(null),
+    element && /^[A-Za-z]+$/.test(element)
+      ? loadFirstCanvasUrl([IMG_URL + 'UI_Buff_Element_' + element + '.png', EXPORT_ELEMENT_ICON + element + '.png'])
+      : Promise.resolve(null),
     loadLocalImage('build/logo.jpg')
   ]);
   const artifactImgs = await Promise.all(artifacts.map((item) => loadCanvasImage(item.flat.icon)));
@@ -267,10 +269,34 @@ async function exportCardDraw(data, store, details) {
   ctx.fillStyle = colors.fg;
   drawFitted(ctx, name, 36, 58, 250, 28, '700', true);
 
-  if (elementImg) ctx.drawImage(elementImg, 36, 70, 22, 22);
+  let metaX = 36;
+  if (elementImg) {
+    ctx.drawImage(elementImg, 36, 70, 22, 22);
+    metaX = 62;
+  } else if (element) {
+    ctx.beginPath();
+    ctx.arc(47, 81, 9, 0, Math.PI * 2);
+    ctx.fillStyle = accent;
+    ctx.fill();
+    metaX = 62;
+  }
   ctx.fillStyle = colors.muted;
   exportFont(ctx, 14, '600', false);
-  ctx.fillText(t('level') + ' ' + levelValue + '  ·  C' + cons + (friendship ? '  ·  ♥ ' + friendship : ''), elementImg ? 62 : 36, 86);
+  ctx.fillText(t('level') + ' ' + levelValue + '  ·  C' + cons, metaX, 86);
+  if (friendship) {
+    const friendX = metaX + ctx.measureText(t('level') + ' ' + levelValue + '  ·  C' + cons + '  ·  ').width;
+    ctx.fillText('·', friendX - 12, 86);
+    ctx.beginPath();
+    ctx.fillStyle = accent;
+    ctx.moveTo(friendX + 6, 84);
+    ctx.bezierCurveTo(friendX + 6, 80, friendX, 78, friendX, 82);
+    ctx.bezierCurveTo(friendX, 86, friendX + 6, 90, friendX + 6, 92);
+    ctx.bezierCurveTo(friendX + 6, 90, friendX + 12, 86, friendX + 12, 82);
+    ctx.bezierCurveTo(friendX + 12, 78, friendX + 6, 80, friendX + 6, 84);
+    ctx.fill();
+    ctx.fillStyle = colors.muted;
+    ctx.fillText(String(friendship), friendX + 16, 86);
+  }
 
   const talents = exportTalentLevels(details, character);
   talents.forEach((talent, index) => {
@@ -307,29 +333,35 @@ async function exportCardDraw(data, store, details) {
   exportFont(ctx, 12, '600', false);
   drawFitted(ctx, (data.playerInfo.nickname || '') + ' · ' + data.uid, 36, 608, 250, 12, '600', false);
 
-  let midX = 330;
+  const midX = 322;
+  const midRight = 548;
+  const midW = midRight - midX;
   let midY = 52;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(midX, 28, midW, 580);
+  ctx.clip();
   if (weapon) {
-    if (weaponImg) ctx.drawImage(weaponImg, midX, midY - 18, 52, 52);
+    if (weaponImg) ctx.drawImage(weaponImg, midX, midY - 18, 48, 48);
     ctx.fillStyle = colors.fg;
-    drawFitted(ctx, getWeaponTitle(weapon, store), midX + 60, midY + 8, 200, 15, '700', true);
-    midY += 48;
+    drawFitted(ctx, getWeaponTitle(weapon, store), midX + 54, midY + 8, midW - 54, 14, '700', true);
+    midY += 46;
   }
 
   exportStatRows(details).forEach((row) => {
     ctx.fillStyle = colors.muted;
-    exportFont(ctx, 13, '600', false);
-    ctx.fillText(row.name, midX, midY);
+    exportFont(ctx, 12, '600', false);
+    drawFitted(ctx, row.name, midX, midY, 128, 12, '600', false);
     ctx.fillStyle = colors.fg;
     exportFont(ctx, 13, '700', false);
     ctx.textAlign = 'right';
-    ctx.fillText(row.text, midX + 230, midY);
+    ctx.fillText(row.text, midRight, midY);
     ctx.textAlign = 'left';
     if (row.split) {
       ctx.fillStyle = colors.dim;
       exportFont(ctx, 10, '500', false);
       ctx.textAlign = 'right';
-      ctx.fillText(row.split, midX + 230, midY + 12);
+      ctx.fillText(row.split, midRight, midY + 12);
       ctx.textAlign = 'left';
       midY += 26;
     } else {
@@ -339,7 +371,7 @@ async function exportCardDraw(data, store, details) {
 
   const cv = typeof showcaseCritValue === 'function' ? showcaseCritValue(items) : 0;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-  roundRect(ctx, midX, Math.min(midY + 6, 560), 230, 28, 8);
+  roundRect(ctx, midX, Math.min(midY + 6, 560), midW, 28, 8);
   ctx.fill();
   ctx.fillStyle = colors.muted;
   exportFont(ctx, 12, '600', false);
@@ -347,8 +379,9 @@ async function exportCardDraw(data, store, details) {
   ctx.fillStyle = accent;
   exportFont(ctx, 14, '700', false);
   ctx.textAlign = 'right';
-  ctx.fillText(cv.toFixed(1), midX + 220, Math.min(midY + 25, 579));
+  ctx.fillText(cv.toFixed(1), midRight - 10, Math.min(midY + 25, 579));
   ctx.textAlign = 'left';
+  ctx.restore();
 
   const scores = artifacts.map((item) => artifactRv(item.flat));
   const top = scores.length ? Math.max(...scores) : 0;
@@ -359,7 +392,8 @@ async function exportCardDraw(data, store, details) {
   artifacts.forEach((item, index) => {
     const topY = 36 + index * 112;
     const flat = item.flat;
-    roundRect(ctx, 580, topY, 348, 104, 12);
+    const artX = 560;
+    roundRect(ctx, artX, topY, 368, 104, 12);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
     ctx.fill();
     const isBest = ranked && scores[index] === top;
@@ -368,19 +402,19 @@ async function exportCardDraw(data, store, details) {
     ctx.lineWidth = isBest ? 2 : 1;
     ctx.stroke();
 
-    if (artifactImgs[index]) ctx.drawImage(artifactImgs[index], 590, topY + 10, 48, 48);
+    if (artifactImgs[index]) ctx.drawImage(artifactImgs[index], artX + 10, topY + 10, 48, 48);
     const main = statLine(flat.reliquaryMainstat);
     ctx.fillStyle = colors.fg;
     if (main && main.prop) {
       exportFont(ctx, 14, '800', false);
-      ctx.fillText(formatStat(main.prop, main.value), 590, topY + 74);
+      ctx.fillText(formatStat(main.prop, main.value), artX + 10, topY + 74);
       ctx.fillStyle = colors.dim;
       exportFont(ctx, 10, '600', false);
-      ctx.fillText(typeof showcaseProp === 'function' ? showcaseProp(main.prop) : propName(main.prop), 590, topY + 88);
+      ctx.fillText(typeof showcaseProp === 'function' ? showcaseProp(main.prop) : propName(main.prop), artX + 10, topY + 88);
     }
     ctx.fillStyle = accent;
     exportFont(ctx, 10, '700', false);
-    ctx.fillText('RV ' + scores[index].toFixed(0) + '%', 590, topY + 100);
+    ctx.fillText('RV ' + scores[index].toFixed(0) + '%', artX + 10, topY + 100);
 
     if (isBest || isWeak) {
       const tag = isBest
@@ -400,7 +434,7 @@ async function exportCardDraw(data, store, details) {
       if (!stat || !stat.prop) return;
       const col = subIndex % 2;
       const row = Math.floor(subIndex / 2);
-      const sx = 648 + col * 136;
+      const sx = artX + 68 + col * 146;
       const sy = topY + 28 + row * 32;
       const kind = typeof showcaseSubClass === 'function' ? showcaseSubClass(stat.prop, wanted) : '';
       ctx.fillStyle = kind === ' crit' ? accent : kind === ' useful' ? colors.useful : colors.muted;
@@ -422,7 +456,7 @@ async function exportCardDraw(data, store, details) {
 
   ctx.fillStyle = colors.dim;
   exportFont(ctx, 11, '600', false);
-  ctx.fillText('Genshin Build Card · UID ' + data.uid, 330, 616);
+  ctx.fillText('Genshin Build Card · UID ' + data.uid, 322, 616);
   if (logoImage) ctx.drawImage(logoImage, 900, 586, 28, 28);
 
   try {

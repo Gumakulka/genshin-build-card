@@ -102,10 +102,12 @@ test('accent text is used for listed labels', () => {
   assert.match(read('src/css/unify.css'), /table\.compare td\.better \{[\s\S]*color:\s*var\(--accent-text\)/);
 });
 
-test('mobile map launcher sits above the tab bar', () => {
-  assert.match(farm, /@media \(max-width: 760px\) \{[\s\S]*\.map-launcher \{[\s\S]*bottom:\s*calc\(76px \+ 12px \+ env\(safe-area-inset-bottom/);
-  assert.match(farm, /\.map-launcher\.hidden \{[\s\S]*opacity:\s*0/);
-  assert.match(mobile, /env\(safe-area-inset-bottom/);
+test('mobile map launcher does not cover card content', () => {
+  assert.match(farm, /@media \(max-width: 760px\) \{[\s\S]*\.map-launcher \{\s*display:\s*none;/);
+  assert.match(mobile, /\.map-launcher \{\s*display:\s*none;/);
+  assert.match(read('src/css/components.css'), /\.map-launcher\.hidden/);
+  assert.match(read('src/css/effects.css'), /\.map-launcher \{ animation: fx-ring/);
+  assert.match(html, /viewport-fit=cover/);
 });
 
 test('mobile detail tabs use a 2x2 grid with 40px targets', () => {

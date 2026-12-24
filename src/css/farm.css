@@ -538,31 +538,7 @@ body.farm-open {
 /* Mobile layout that must win over unify.css / theme.css (those load after mobile.css). */
 @media (max-width: 760px) {
   .map-launcher {
-    top: auto;
-    right: 12px;
-    bottom: calc(76px + 12px + env(safe-area-inset-bottom, 0px));
-    z-index: 40;
-    padding: 10px 14px 10px 12px;
-    font-size: 13px;
-    border-right: 1px solid var(--accent);
-    border-radius: 999px;
-    writing-mode: horizontal-tb;
-    transform: none;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
-  }
-
-  .map-launcher:hover {
-    padding-right: 14px;
-  }
-
-  .map-launcher.hidden {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(18px);
-  }
-
-  body.typing .map-launcher {
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    display: none;
   }
 
   .detail-tabs {
