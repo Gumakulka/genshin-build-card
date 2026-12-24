@@ -60,17 +60,17 @@ Jeśli karta jest dla Ciebie za długa, włącz „Widok skrócony”. Chowa naj
 
 ### Jak oceniane są artefakty
 
-- **RV** mówi, ile „najlepszych ulepszeń” mają wybrane podstatystyki. <ins>100% to jedno maksymalne ulepszenie.</ins> Domyślnie liczy się szansa i obrażenia krytyczne oraz ATK%, a wybór możesz zmienić na stronie. Artefakty poniżej pięciu gwiazdek nie są liczone.
+- **RV** mówi, ile „najlepszych ulepszeń” mają wybrane podstatystyki. <ins>100% to jedno maksymalne ulepszenie.</ins> W trybie Auto strona bierze substaty z polecanego buildu postaci, na przykład HP% i ER zamiast zawsze CRIT i ATK%. W trybie Własne zostają Twoje przełączniki. Artefakty poniżej pięciu gwiazdek nie są liczone.
 - **Crit Value (CV)** to prosta miara krytyków: dwukrotna szansa krytyczna plus obrażenia krytyczne, policzone z podstatystyk artefaktów. Im więcej, tym lepiej.
 - Na karcie oznaczony jest najlepszy artefakt oraz ten, który warto poprawić w pierwszej kolejności.
 - Kropki przy podstatystykach to szacunek, z ilu ulepszeń powstała dana wartość.
-- Pod kartą są też cele dla postaci. Domyślnie to 70% szansy krytycznej, 140% obrażeń krytycznych i 100% regeneracji energii, ale wpiszesz własne.
+- Pod kartą są też cele dla postaci. W trybie Auto wynikają z buildu, na przykład wyższe ER dla wsparcia albo EM dla postaci skalujących się z biegłości. W trybie Własne wpisujesz własne liczby.
 
 ### Co jeszcze potrafi strona
 
 - **Porównanie dwóch graczy.** Wpisz drugi UID na dole strony, a zobaczysz poziom przygód, osiągnięcia, Otchłań i wspólne postacie z ich CV. Lepsze wartości są podświetlone.
-- **Polecane buildy.** W menu wybierz „Narzędzia”, potem żywioł i postać, a zobaczysz polecany zestaw artefaktów i główne statystyki. Przy graczu strona zaznacza, czy jego piaski, kielich i diadem pasują do tego buildu.
-- **Kalkulator talentów i licznik żywicy** w menu.
+- **Polecane buildy.** W menu wybierz „Narzędzia”, potem żywioł i postać, a zobaczysz polecaną broń, zestaw artefaktów i główne statystyki. Gdy Game8 podaje kilka buildów, przełączasz je zakładkami. Przy graczu strona zaznacza główne statystyki i zestaw oraz pokazuje dopasowanie do buildu.
+- **Kalkulator talentów, licznik żywicy i planer ulepszeń** w menu. Planer sumuje brakujące materiały dla zaznaczonych postaci z gabloty i podpowiada dni farmienia książek.
 - **Plan farmienia.** Pokazuje, które książki do talentów są dziś dostępne w domenach. Dzień w grze zmienia się o 4:00 według wybranego serwera, a w niedzielę dostępne są wszystkie książki.
 - **Mapa** z wyszukiwarką znaczników.
 - **Zapis karty jako obraz PNG**, żeby wysłać ją znajomym.
@@ -149,17 +149,17 @@ If the card feels too long, turn on "Compact view". It hides the longest stat li
 
 ### How artifacts are rated
 
-- **RV** tells you how many "best upgrades" the chosen substats have. <ins>100% equals one maximum upgrade.</ins> By default it counts CRIT Rate, CRIT DMG and ATK%, and you can change that on the page. Artifacts below five stars are not counted.
+- **RV** tells you how many "best upgrades" the chosen substats have. <ins>100% equals one maximum upgrade.</ins> In Auto mode the page uses the recommended build's substats, for example HP% and ER instead of always CRIT and ATK%. Custom mode keeps your own toggles. Artifacts below five stars are not counted.
 - **Crit Value (CV)** is a simple measure of crits: twice the CRIT Rate plus CRIT DMG, taken from the artifact substats. The higher, the better.
 - The card marks the best artifact and the one most worth improving first.
 - The dots next to a substat estimate how many upgrades the value is made of.
-- Below the card there are also targets for the character. By default they are 70% CRIT Rate, 140% CRIT DMG and 100% Energy Recharge, and you can enter your own.
+- Below the card there are also targets for the character. Auto mode takes them from the build, for example higher ER for supports or EM for mastery scalers. Custom mode lets you enter your own numbers.
 
 ### What else the site does
 
 - **Comparing two players.** Enter a second UID at the bottom of the page to see adventure rank, achievements, Abyss progress and the characters you both have, with their CV. The better values are highlighted.
-- **Recommended builds.** Open "Tools" in the menu, pick an element and a character to see the recommended artifact set and main stats. For a player, the site marks whether their sands, goblet and circlet match that build.
-- **Talent calculator and resin counter** in the menu.
+- **Recommended builds.** Open "Tools" in the menu, pick an element and a character to see the recommended weapon, artifact set and main stats. When Game8 lists several builds, you can switch them with tabs. For a player, the site marks main stats and the artifact set, and shows a build-fit summary.
+- **Talent calculator, resin counter and upgrade planner** in the menu. The planner totals missing materials for the ticked showcase characters and points to talent-book farming days.
 - **Farming plan.** Shows which talent books are available in domains today. The game day changes at 4:00 on the server you choose, and on Sunday every book is available.
 - **A map** with a marker search.
 - **Saving the card as a PNG image** so you can send it to friends.

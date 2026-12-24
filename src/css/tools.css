@@ -56,3 +56,27 @@
   padding: 4px 0;
   font-size: 14px;
 }
+
+.tool-wide {
+  max-width: 860px;
+}
+
+.plan-char,
+.plan-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.plan-item.done {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.plan-item .item-meta {
+  flex: 1 0 100%;
+  margin-left: 24px;
+}

@@ -5,11 +5,16 @@ const HUB_ELEMENT_NAMES = {
 };
 const HUB_GAME8_URL = 'https://game8.co/games/Genshin-Impact/archives/530535';
 const HUB_GENSHINGG_URL = 'https://genshin.gg/builds/';
+const BUILD_MODE_KEY = 'buildMode';
+const BUILD_PICK_KEY = 'buildPick';
 
 const HUB_STATS = {
   AT: ['ATK%', 'ATK%'],
   HP: ['HP%', 'HP%'],
   DF: ['DEF%', 'DEF%'],
+  AF: ['ATK', 'ATK'],
+  HF: ['HP', 'HP'],
+  DFF: ['DEF', 'DEF'],
   EM: ['Biegłość żywiołów', 'Elemental Mastery'],
   ER: ['Regeneracja energii', 'Energy Recharge'],
   CR: ['Szansa na kryt.', 'CRIT Rate'],
@@ -23,6 +28,9 @@ const HUB_PROPS = {
   AT: 'FIGHT_PROP_ATTACK_PERCENT',
   HP: 'FIGHT_PROP_HP_PERCENT',
   DF: 'FIGHT_PROP_DEFENSE_PERCENT',
+  AF: 'FIGHT_PROP_ATTACK',
+  HF: 'FIGHT_PROP_HP',
+  DFF: 'FIGHT_PROP_DEFENSE',
   EM: 'FIGHT_PROP_ELEMENT_MASTERY',
   ER: 'FIGHT_PROP_CHARGE_EFFICIENCY',
   CR: 'FIGHT_PROP_CRITICAL',
@@ -43,100 +51,17 @@ const HUB_SLOTS = [
   ['EQUIP_DRESS', 'Diadem logosu', 'Circlet']
 ];
 
-const HUB_BUILDS = {
-  Aino: ['Support', `Silken Moon's Serenade`, 'EM|EM|CR/CD/EM', 'EM,CR,CD,ER'],
-  Albedo: ['Sub-DPS', 'Husk of Opulent Dreams', 'DF|ED|CR/CD', 'DF,CR,CD'],
-  Alhaitham: ['DPS', 'Gilded Dreams', 'EM|ED|CR/CD', 'EM,ER,CR,CD,AT'],
-  Aloy: ['DPS', `Wanderer's Troupe (2) + Blizzard Strayer (2)`, 'AT|ED|CR/CD', 'AT,ER,CD,CR'],
-  Alyosha: ['Support', 'Noblesse Oblige', 'AT/ER|AT|AT/CR', 'ER,AT,CR'],
-  Amber: ['DPS', `Wanderer's Troupe`, 'AT/EM|ED|CR/CD', 'AT,CR,CD,ER'],
-  Arlecchino: ['DPS', 'Fragment of Harmonic Whimsy', 'AT|ED|CR/CD', 'CR,CD,ER,AT'],
-  Ayaka: ['DPS', 'Blizzard Strayer', 'AT|ED|CD', 'CD,ER,AT,CR'],
-  Ayato: ['DPS', 'Echoes of an Offering', 'AT|ED|CR/CD', 'ER,CR,CD,AT,HP'],
-  Baizhu: ['Support', 'Deepwood Memories', 'HP/ER|HP|HP', 'ER,HP'],
-  Barbara: ['Support', 'Ocean-Hued Clam', 'HP|HP|HP/HB', 'HP'],
-  Beidou: ['Sub-DPS', 'Emblem of Severed Fate', 'AT/ER|ED/AT/HP|CR/CD', 'AT,CR,CD,ER'],
-  Bennett: ['Support', 'Noblesse Oblige', 'ER/AT|ED|CR/CD', 'ER,AT,CR'],
-  Candace: ['Sub-DPS', 'Scroll of the Hero of Cinder City', 'ER/HP|HP/ED|HP/CR/CD', 'HP,ER,CR,CD,EM'],
-  Charlotte: ['Sub-DPS', 'Golden Troupe', 'AT/ER|AT/ED|CD', 'CD,AT,ER,CR'],
-  Chasca: ['DPS', 'Obsidian Codex', 'AT|AT/ED|CD/CR', 'CD,CR,AT,EM'],
-  Chevreuse: ['Support', 'Noblesse Oblige', 'HP/ER|HP|HP/HB', 'HP,ER'],
-  Chiori: ['Sub-DPS', 'Golden Troupe', 'DF/AT|ED|CR/CD', 'CR,CD,DF,AT'],
-  Chongyun: ['Sub-DPS', 'Emblem of Severed Fate', 'AT/ER|ED|CR/CD', 'AT,CR,CD,ER'],
-  Citlali: ['Support', 'Scroll of the Hero of Cinder City', 'EM|EM|EM', 'EM,ER'],
-  Clorinde: ['DPS', 'Fragment of Harmonic Whimsy', 'AT/EM|ED|CR/CD', 'AT,CR,CD,ER'],
-  Collei: ['Sub-DPS', 'Deepwood Memories', 'ER/AT/EM|ED|CR/CD', 'ER,CR,CD,EM'],
-  Columbina: ['Sub-DPS', 'Aubade of Morningstar and Moon', 'HP/ER|HP/ED|CR/CD', 'HP,ER,CR,CD,EM'],
-  Cyno: ['DPS', 'Disenchantment in Deep Shadows', 'EM|ED|CR/CD', 'ER,CR,CD,EM,AT'],
-  Dahlia: ['Support', 'Noblesse Oblige', 'HP/ER|HP|HP/CR', 'ER,HP'],
-  Dehya: ['Sub-DPS', 'Scroll of the Hero of Cinder City', 'HP/EM|HP/EM|HP/EM', 'HP,EM'],
-  Diluc: ['DPS', 'Crimson Witch of Flames', 'AT/EM|ED|CR/CD', 'CD,CR,AT,EM'],
-  Diona: ['Support', 'Noblesse Oblige', 'ER/HP|HP|HB/HP', 'ER,HP'],
-  Dori: ['Support', 'Noblesse Oblige', 'ER/HP|HP|HB/HP', 'HP,ER,AT,CR'],
-  Durin: ['Sub-DPS', 'A Day Carved from Rising Winds', 'AT|AT/ED|CD/CR', 'AT,EM,CR,CD'],
-  Emilie: ['Sub-DPS', 'Unfinished Reverie', 'AT|ED|CR/CD', 'AT,CR,CD,ER'],
-  Escoffier: ['Sub-DPS', 'Golden Troupe', 'AT/ER|ED/AT|CR/CD', 'CR,CD,AT,ER'],
-  Eula: ['DPS', 'Pale Flame', 'AT|PD|CR/CD', 'ER,CD,CR,AT'],
-  Faruzan: ['Support', 'Viridescent Venerer', 'ER|ED|CR/CD', 'ER,CR,CD'],
-  Fischl: ['Sub-DPS', 'Golden Troupe', 'AT/EM|ED|CR/CD', 'AT,CR,CD'],
-  Flins: ['DPS', `Night of the Sky's Unveiling`, 'AT|AT|CR/CD', 'AT,CR,CD,ER'],
-  Freminet: ['DPS', 'Pale Flame', 'AT|PD|CR/CD', 'AT,CR,CD'],
-  Furina: ['Sub-DPS', 'Golden Troupe', 'HP/ER|HP/ED|CR/CD', 'ER,CD,CR,HP,EM'],
-  Gaming: ['DPS', 'Marechaussee Hunter', 'EM/AT|ED|CD', 'CD,ER,EM,CR,AT'],
-  Ganyu: ['DPS', 'Blizzard Strayer', 'AT|ED|CD/CR', 'AT,CD,CR,EM'],
-  Gorou: ['Support', 'Husk of Opulent Dreams (2) + Emblem of Severed Fate (2)', 'DF/ER|DF/ED|DF', 'DF,ER,CR'],
-  Heizou: ['Support', 'Viridescent Venerer', 'EM|EM|EM', 'EM,AT,CR,CD'],
-  'Hu Tao': ['DPS', 'Crimson Witch of Flames', 'HP|ED|CD/CR', 'CR,CD,HP,EM'],
-  Iansan: ['Support', 'Scroll of the Hero of Cinder City', 'AT/ER|AT|AT', 'ER,AT'],
-  Ifa: ['Support', 'Viridescent Venerer', 'EM|EM|EM', 'EM,ER'],
-  Illuga: ['Support', `Silken Moon's Serenade`, 'EM|EM|EM/CR/CD', 'EM,CR,CD,ER'],
-  Ineffa: ['Sub-DPS', 'Aubade of Morningstar and Moon', 'AT/EM|AT/EM|CR/CD', 'CR,CD,AT,EM,ER'],
-  Itto: ['DPS', 'Husk of Opulent Dreams', 'DF|ED|CR/CD', 'DF,CD,CR,ER'],
-  Jahoda: ['Support', 'Viridescent Venerer', 'ER/AT|AT|AT/HB/CR', 'ER,AT,CR,CD,EM'],
-  Jean: ['Support', 'Viridescent Venerer', 'AT/ER|ED|CR/HB', 'AT,ER,CR,CD'],
-  Kachina: ['Sub-DPS', 'Scroll of the Hero of Cinder City', 'DF|ED|CR/CD', 'CD,CR,DF,ER'],
-  Kaeya: ['DPS', 'Blizzard Strayer', 'AT/ER|ED|CD/CR', 'AT,CD,CR'],
-  Kaveh: ['Support', 'Deepwood Memories', 'EM|EM|EM', 'ER,EM,CR,CD,AT'],
-  Kazuha: ['Sub-DPS', 'Viridescent Venerer', 'EM/AT|EM/ED|EM/CR/CD', 'EM,ER,CD,CR,AT'],
-  Keqing: ['DPS', 'Thundering Fury', 'AT/EM|ED|CR/CD/EM', 'ER,EM,CR,CD'],
-  Kinich: ['DPS', 'Obsidian Codex', 'AT|ED|CR/CD', 'CD,CR,AT,ER,EM'],
-  Kirara: ['Support', 'Tenacity of the Millelith (2) + Vourukasha\'s Glow (2)', 'HP/ER|HP|HP', 'HP,ER'],
-  Klee: ['DPS', 'A Day Carved from Rising Winds', 'AT|ED|CR/CD', 'CD,CR,AT,ER'],
-  Kokomi: ['Support', 'Ocean-Hued Clam', 'HP|ED|HB/HP', 'HP,ER,EM'],
-  'Lan Yan': ['Support', 'Viridescent Venerer', 'AT/ER|AT|AT', 'AT,ER,EM'],
-  Lauma: ['Support', 'Deepwood Memories', 'EM|EM|EM/CR/CD', 'EM,CR,CD,ER'],
-  Layla: ['Support', 'Tenacity of the Millelith', 'HP|HP/ED|HP/CR/CD', 'HP,CR,CD,ER'],
-  Linnea: ['Sub-DPS', 'Aubade of Morningstar and Moon', 'DF|DF|CR/CD', 'CR,CD,DF,EM,ER'],
-  Lisa: ['Sub-DPS', 'Gilded Dreams', 'AT/EM|ED/EM|CR/CD/EM', 'ER,EM,CR,CD'],
-  Lohen: ['DPS', 'A Day Carved from Rising Winds', 'AT|ED|CD/CR', 'CD,CR,AT,EM'],
-  Lynette: ['Support', 'Viridescent Venerer', 'EM/ER|EM/ED|EM/CR/CD', 'EM,ER,CD,AT,HP'],
-  Lyney: ['DPS', 'Marechaussee Hunter', 'AT|ED|CD', 'CD,ER,CR,AT'],
-  Mavuika: ['DPS', 'Obsidian Codex', 'AT/EM|ED|CR/CD', 'CD,CR,AT,EM'],
-  Mika: ['Support', 'Noblesse Oblige', 'ER/HP|HP|HP/CR', 'ER,HP,CR'],
-  Mizuki: ['Support', 'Viridescent Venerer', 'EM/ER|EM|EM', 'ER,AT,EM'],
-  Mona: ['Sub-DPS', 'Emblem of Severed Fate', 'AT|ED|CR/CD', 'ER,CD,CR,AT'],
-  Mualani: ['DPS', 'Obsidian Codex', 'HP/EM|ED/HP|CD', 'CD,HP,EM,CR,ER'],
-  Nahida: ['Sub-DPS', 'Deepwood Memories', 'EM|EM/ED|EM/CR/CD', 'EM,CR,CD,ER'],
-  Navia: ['DPS', 'Nighttime Whispers in the Echoing Woods', 'AT|ED|CR/CD', 'CD,CR,ER,AT'],
-  Nefer: ['DPS', 'Obsidian Codex', 'EM|EM|CD/CR', 'EM,CR,CD'],
-  Neuvillette: ['DPS', 'Marechaussee Hunter', 'HP|ED/HP|CR/CD', 'HP,CR,CD,ER,EM'],
-  Nicole: ['Support', 'Celestial Gift', 'AT/ER|AT|AT', 'AT,ER'],
-  Nilou: ['Support', 'Tenacity of the Millelith (2) + Vourukasha\'s Glow (2)', 'HP/ER|HP|HP', 'HP,ER,EM'],
-  Ningguang: ['DPS', 'Nighttime Whispers in the Echoing Woods', 'AT|ED|CR/CD', 'CD,CR,AT'],
-  Noelle: ['DPS', 'Marechaussee Hunter', 'DF|ED|CR/CD', 'DF,CD,CR,ER'],
-  Odette: ['Sub-DPS', 'Heart of the Furnace', 'AT|AT|CR/CD', 'CD,CR,AT,EM'],
-  Ororon: ['Sub-DPS', 'Scroll of the Hero of Cinder City', 'AT/ER|ED|CD/CR', 'AT,CR,CD,ER'],
-  Prune: ['Sub-DPS', 'Viridescent Venerer', 'AT/ER|AT|AT', 'AT,ER'],
-  Qiqi: ['Support', 'Disenchantment in Deep Shadows', 'AT/ER|AT|AT/HB', 'AT,ER'],
-  Raiden: ['DPS', 'Emblem of Severed Fate', 'ER/AT|AT/ED|CR/CD', 'CD,CR,ER,AT'],
-  Razor: ['DPS', 'A Day Carved from Rising Winds', 'AT|ED|CD/CR', 'CD,CR,AT,EM'],
-  Rosaria: ['Sub-DPS', 'Unfinished Reverie', 'EM/AT|ED|CR/CD', 'AT,CR,CD,EM'],
-  Sandrone: ['DPS', 'Disenchantment in Deep Shadows', 'AT|AT|CD/CR', 'ER,CD,CR,AT,EM'],
-  Sara: ['Sub-DPS', 'Emblem of Severed Fate', 'ER/AT|ED|CR/CD', 'CD,CR,ER,AT'],
-  Sayu: ['Support', 'Viridescent Venerer', 'ER/EM|EM|EM', 'ER,AT,EM']
-};
+const TRAVELER_AVATARS = { 10000005: true, 10000007: true };
+
+/* Zgodność ze starszym overlayem /builds: nazwa -> [rola, zestawy, mainy, suby]. */
+const HUB_BUILDS = {};
 
 const hub = { open: false, root: null, body: null, title: null, back: null, view: { type: 'home' }, seq: 0 };
+const buildPick = sanitizeObject(loadJsonSetting(BUILD_PICK_KEY, {}));
+const buildCustom = {
+  rvStats: sanitizeList(loadJsonSetting('rvStats', DEFAULT_RV), DEFAULT_RV).slice(),
+  targets: Object.assign({}, DEFAULT_TARGETS, sanitizeObject(loadJsonSetting('targets', {})))
+};
 
 function hubText(pl, en) {
   return state.lang === 'pl' ? pl : en;
@@ -148,7 +73,8 @@ function hubStatName(token) {
 }
 
 function hubStatList(group, joiner) {
-  return group.split('/').map(hubStatName).join(joiner);
+  const tokens = Array.isArray(group) ? group : String(group || '').split('/');
+  return tokens.map(hubStatName).join(joiner);
 }
 
 function hubEnglishName(character, store) {
@@ -157,12 +83,87 @@ function hubEnglishName(character, store) {
   return typeof value === 'string' ? value : null;
 }
 
-function hubFindBuild(character, store) {
-  if (!character) return null;
+function catalogueReady() {
+  return typeof BUILD_CATALOGUE === 'object' && BUILD_CATALOGUE && BUILD_CATALOGUE.characters;
+}
+
+function hubSetsLabel(sets) {
+  if (!Array.isArray(sets) || !sets.length) return '';
+  if (sets.length === 1 && sets[0].pieces === 4) return sets[0].name;
+  return sets.map((item) => item.name + ' (' + item.pieces + ')').join(' + ');
+}
+
+function hubMainsKey(build) {
+  return [build.sands, build.goblet, build.circlet].map((slot) => (slot || []).join('/')).join('|');
+}
+
+function hubLegacyFromBuild(build) {
+  return [build.category, hubSetsLabel(build.sets), hubMainsKey(build), (build.substats || []).join(',')];
+}
+
+function rebuildHubBuildsIndex() {
+  Object.keys(HUB_BUILDS).forEach((key) => delete HUB_BUILDS[key]);
+  if (!catalogueReady()) return;
+  Object.keys(BUILD_CATALOGUE.characters).forEach((id) => {
+    const entry = BUILD_CATALOGUE.characters[id];
+    if (entry && entry.builds && entry.builds[0]) {
+      HUB_BUILDS[entry.game8Name || entry.name] = hubLegacyFromBuild(entry.builds[0]);
+    }
+  });
+  Object.keys(BUILD_CATALOGUE.travelers || {}).forEach((element) => {
+    const entry = BUILD_CATALOGUE.travelers[element];
+    if (entry && entry.builds && entry.builds[0]) HUB_BUILDS[entry.name] = hubLegacyFromBuild(entry.builds[0]);
+  });
+}
+
+function catalogueEntryFor(avatarId, skillDepotId, englishName) {
+  if (!catalogueReady()) return null;
+  const id = Number(avatarId);
+  if (TRAVELER_AVATARS[id]) {
+    const depot = BUILD_CATALOGUE.travelerDepots && BUILD_CATALOGUE.travelerDepots[String(skillDepotId)];
+    if (depot && BUILD_CATALOGUE.travelers[depot.element]) return BUILD_CATALOGUE.travelers[depot.element];
+  }
+  if (BUILD_CATALOGUE.characters[String(avatarId)]) return BUILD_CATALOGUE.characters[String(avatarId)];
+  const name = englishName || '';
+  const mapped = name && BUILD_CATALOGUE.byName ? BUILD_CATALOGUE.byName[name] : null;
+  if (mapped && mapped.type === 'character') return BUILD_CATALOGUE.characters[String(mapped.avatarId)] || null;
+  if (mapped && mapped.type === 'traveler') return BUILD_CATALOGUE.travelers[mapped.element] || null;
+  if (!name) return null;
+  const key = Object.keys(BUILD_CATALOGUE.byName || {}).find((candidate) => name === candidate || name.endsWith(' ' + candidate) || name.startsWith(candidate + ' '));
+  if (!key) return null;
+  const found = BUILD_CATALOGUE.byName[key];
+  if (found.type === 'traveler') return BUILD_CATALOGUE.travelers[found.element] || null;
+  return BUILD_CATALOGUE.characters[String(found.avatarId)] || null;
+}
+
+function catalogueBuilds(character, store, details) {
+  const avatarId = details && details.avatarId !== undefined ? details.avatarId : (character && character.avatarId);
+  const skillDepotId = details && details.skillDepotId;
+  const name = character ? hubEnglishName(character, store) : null;
+  const entry = catalogueEntryFor(avatarId || (store && character ? Object.keys(store.characters || {}).find((id) => store.characters[id] === character) : null), skillDepotId, name);
+  return entry && Array.isArray(entry.builds) ? entry.builds : [];
+}
+
+function hubFindBuild(character, store, details) {
+  const builds = catalogueBuilds(character, store, details);
+  if (builds.length) return builds[0];
   const name = hubEnglishName(character, store);
   if (!name) return null;
   const key = Object.keys(HUB_BUILDS).find((candidate) => name === candidate || name.endsWith(' ' + candidate) || name.startsWith(candidate + ' '));
-  return key ? HUB_BUILDS[key] : null;
+  if (!key) return null;
+  const legacy = HUB_BUILDS[key];
+  const [sands, goblet, circlet] = String(legacy[2] || '').split('|');
+  return {
+    id: 'legacy',
+    role: legacy[0],
+    category: legacy[0],
+    weapon: '',
+    sets: legacy[1] ? [{ name: legacy[1], pieces: 4 }] : [],
+    sands: (sands || '').split('/').filter(Boolean),
+    goblet: (goblet || '').split('/').filter(Boolean),
+    circlet: (circlet || '').split('/').filter(Boolean),
+    substats: String(legacy[3] || '').split(',').filter(Boolean)
+  };
 }
 
 function hubTokenMatches(token, propId) {
@@ -182,6 +183,177 @@ function hubEquippedMain(equipList, equipType) {
   return item ? item.flat.reliquaryMainstat.mainPropId : null;
 }
 
+function englishHash(hash, store) {
+  const table = store && store.loc ? store.loc.en : null;
+  const value = table && hash !== undefined ? table[String(hash)] : null;
+  return typeof value === 'string' ? value : null;
+}
+
+function normalizeSetName(name) {
+  return String(name || '').toLowerCase().replace(/['’]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function equippedSetCounts(equipList, store) {
+  const counts = {};
+  (equipList || []).forEach((item) => {
+    if (!item || !item.flat || item.flat.itemType !== 'ITEM_RELIQUARY') return;
+    const hash = item.flat.setNameTextMapHash !== undefined ? item.flat.setNameTextMapHash : item.flat.setNameTextHashMap;
+    const name = englishHash(hash, store);
+    if (!name) return;
+    const key = normalizeSetName(name);
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  return counts;
+}
+
+function buildSetMatch(build, equipList, store) {
+  const wanted = (build && build.sets) || [];
+  if (!wanted.length) return { ok: false, label: hubText('brak zalecanego zestawu', 'no recommended set') };
+  const counts = equippedSetCounts(equipList, store);
+  const missing = wanted.filter((item) => (counts[normalizeSetName(item.name)] || 0) < item.pieces);
+  return {
+    ok: missing.length === 0,
+    label: hubSetsLabel(wanted),
+    missing: missing.map((item) => item.name)
+  };
+}
+
+function buildMainMatchCount(build, equipList) {
+  const wanted = [build.sands, build.goblet, build.circlet];
+  let ok = 0;
+  HUB_SLOTS.forEach((slot, index) => {
+    const equipped = hubEquippedMain(equipList, slot[0]);
+    if (equipped && (wanted[index] || []).some((token) => hubTokenMatches(token, equipped))) ok += 1;
+  });
+  return ok;
+}
+
+function buildRvProps(build) {
+  const props = [];
+  (build && build.substats ? build.substats : []).forEach((token) => {
+    const prop = HUB_PROPS[token];
+    if (prop && MAX_ROLLS[prop] && !props.includes(prop)) props.push(prop);
+  });
+  return props.length ? props : DEFAULT_RV.slice();
+}
+
+function buildDerivedTargets(build) {
+  const tokens = new Set([].concat(build.substats || [], build.sands || [], build.goblet || [], build.circlet || []));
+  const category = build.category || 'DPS';
+  const crit = tokens.has('CR') || tokens.has('CD');
+  const targets = {
+    critRate: crit ? (category === 'Support' ? 40 : 70) : 20,
+    critDmg: crit ? (category === 'Support' ? 80 : 140) : 50,
+    er: 100
+  };
+  if (tokens.has('ER') || (build.sands || []).includes('ER')) {
+    targets.er = category === 'Support' ? 180 : ((build.substats || [])[0] === 'ER' ? 140 : 120);
+  }
+  if (tokens.has('EM') && ((build.sands || []).includes('EM') || (build.goblet || []).includes('EM') || (build.substats || [])[0] === 'EM')) {
+    targets.em = 800;
+  } else if (tokens.has('EM')) {
+    targets.em = 200;
+  }
+  if ((build.sands || []).includes('HP') || (build.goblet || []).includes('HP') || (build.circlet || []).includes('HP')) targets.hp = 50;
+  if ((build.sands || []).includes('AT') || (build.goblet || []).includes('AT')) targets.atk = 50;
+  if ((build.sands || []).includes('DF') || (build.goblet || []).includes('DF') || (build.circlet || []).includes('DF')) targets.def = 50;
+  return targets;
+}
+
+function artifactRvFor(flat, props) {
+  if (flat.rankLevel !== undefined && flat.rankLevel !== 5) return 0;
+  let total = 0;
+  (flat.reliquarySubstats || []).forEach((raw) => {
+    const prop = raw.appendPropId || raw.appendPropID;
+    const value = raw.statValue !== undefined ? raw.statValue : raw.propValue;
+    if (prop && props.includes(prop) && MAX_ROLLS[prop]) total += (Number(value) / MAX_ROLLS[prop]) * 100;
+  });
+  return total;
+}
+
+function scoreBuildFit(build, details, store) {
+  if (!details) return 0;
+  const equipList = details.equipList || [];
+  const mains = buildMainMatchCount(build, equipList);
+  const sets = buildSetMatch(build, equipList, store);
+  const props = buildRvProps(build);
+  let rv = 0;
+  equipList.forEach((item) => {
+    if (item && item.flat && item.flat.itemType === 'ITEM_RELIQUARY') rv += artifactRvFor(item.flat, props);
+  });
+  return mains * 40 + (sets.ok ? 50 : 0) + rv / 10;
+}
+
+function buildPickId(details, character) {
+  const avatarId = details && details.avatarId !== undefined ? details.avatarId : '';
+  const depot = details && details.skillDepotId ? details.skillDepotId : '';
+  return String(avatarId) + ':' + String(depot);
+}
+
+function showcaseDetails(details) {
+  return Boolean(details && Array.isArray(details.equipList));
+}
+
+function resolveActiveBuild(character, store, details) {
+  const builds = catalogueBuilds(character, store, details);
+  if (!builds.length) {
+    const fallback = hubFindBuild(character, store, details);
+    return { builds: fallback ? [fallback] : [], build: fallback, auto: true, score: 0 };
+  }
+  const live = showcaseDetails(details);
+  const pick = live ? buildPick[buildPickId(details, character)] : (hub.view && hub.view.buildId);
+  const picked = pick ? builds.find((item) => item.id === pick) : null;
+  if (picked) return { builds, build: picked, auto: false, score: live ? scoreBuildFit(picked, details, store) : 0 };
+  if (!live) return { builds, build: builds[0], auto: true, score: 0 };
+  let best = builds[0];
+  let bestScore = scoreBuildFit(best, details, store);
+  builds.slice(1).forEach((item) => {
+    const score = scoreBuildFit(item, details, store);
+    if (score > bestScore) {
+      best = item;
+      bestScore = score;
+    }
+  });
+  return { builds, build: best, auto: true, score: bestScore };
+}
+
+function buildMode() {
+  return loadSetting(BUILD_MODE_KEY, 'auto') === 'custom' ? 'custom' : 'auto';
+}
+
+function setBuildMode(mode) {
+  saveSetting(BUILD_MODE_KEY, mode === 'custom' ? 'custom' : 'auto');
+}
+
+function rememberCustomStats() {
+  buildCustom.rvStats = state.rvStats.slice();
+  buildCustom.targets = Object.assign({}, state.targets);
+  saveJsonSetting('rvStats', buildCustom.rvStats);
+  saveJsonSetting('targets', buildCustom.targets);
+}
+
+function syncBuildAwareState() {
+  if (!state.last || state.selectedId === null || state.selectedId === undefined) return;
+  if (buildMode() !== 'auto') {
+    state.rvStats = buildCustom.rvStats.slice();
+    state.targets = Object.assign({}, DEFAULT_TARGETS, buildCustom.targets);
+    return;
+  }
+  const details = findDetails(state.last.data, state.selectedId);
+  if (!details) return;
+  const character = state.last.store.characters[details.avatarId];
+  const active = resolveActiveBuild(character, state.last.store, details);
+  if (!active.build) return;
+  state.rvStats = buildRvProps(active.build);
+  state.targets = Object.assign({}, DEFAULT_TARGETS, buildDerivedTargets(active.build));
+}
+
+function switchToCustomMode() {
+  if (buildMode() === 'custom') return;
+  setBuildMode('custom');
+  rememberCustomStats();
+}
+
 function hubRow(label, value) {
   const row = el('div', 'advice-row');
   row.append(el('span', 'advice-label', label), el('span', 'advice-value', value));
@@ -190,7 +362,13 @@ function hubRow(label, value) {
 
 function hubSourceNote() {
   const note = el('p', 'advice-note');
-  note.append(document.createTextNode(hubText('Skrót zestawienia Game8 (wersja 7.1). Pełny poradnik: ', 'Condensed from the Game8 list (version 7.1). Full guide: ')));
+  const updated = catalogueReady() && BUILD_CATALOGUE.updated
+    ? formatDate(BUILD_CATALOGUE.updated)
+    : (catalogueReady() ? BUILD_CATALOGUE.updatedLabel : '');
+  const prefix = updated
+    ? hubText('Katalog Game8, aktualizacja ' + updated + '. Pełny poradnik: ', 'Game8 catalogue, updated ' + updated + '. Full guide: ')
+    : hubText('Katalog buildów Game8. Pełny poradnik: ', 'Game8 build catalogue. Full guide: ');
+  note.append(document.createTextNode(prefix));
   [['Game8', HUB_GAME8_URL], ['genshin.gg', HUB_GENSHINGG_URL]].forEach(([label, url], index) => {
     if (index) note.append(document.createTextNode(', '));
     const link = el('a', '', label);
@@ -202,11 +380,58 @@ function hubSourceNote() {
   return note;
 }
 
+function buildTabs(builds, active, onPick) {
+  if (!builds || builds.length < 2) return null;
+  const tabs = el('div', 'advice-tabs');
+  tabs.setAttribute('role', 'tablist');
+  builds.forEach((build) => {
+    const button = el('button', 'advice-tab' + (build.id === active.id ? ' on' : ''), build.role);
+    button.type = 'button';
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', String(build.id === active.id));
+    button.addEventListener('click', () => onPick(build.id));
+    tabs.append(button);
+  });
+  return tabs;
+}
+
+function buildFitSummary(build, details, store, autoPicked) {
+  const box = el('div', 'advice-fit');
+  box.append(el('div', 'item-meta', hubText('Dopasowanie do buildu', 'Build fit')));
+  if (autoPicked) {
+    box.append(el('div', 'item-meta', hubText('Wybrano najlepiej pasujący build spośród dostępnych.', 'The best-fitting available build was selected.')));
+  }
+  const mains = buildMainMatchCount(build, details.equipList || []);
+  const sets = buildSetMatch(build, details.equipList || [], store);
+  const props = buildRvProps(build);
+  let rv = 0;
+  (details.equipList || []).forEach((item) => {
+    if (item && item.flat && item.flat.itemType === 'ITEM_RELIQUARY') rv += artifactRvFor(item.flat, props);
+  });
+  const targets = buildDerivedTargets(build);
+  const fight = details.fightPropMap || {};
+  const targetBits = [];
+  if (targets.critRate) targetBits.push(hubText('kryt. ', 'CRIT ') + ((fight[20] || 0) * 100).toFixed(0) + '/' + targets.critRate);
+  if (targets.critDmg) targetBits.push(hubText('obr. kryt. ', 'CDMG ') + ((fight[22] || 0) * 100).toFixed(0) + '/' + targets.critDmg);
+  if (targets.er) targetBits.push('ER ' + ((fight[23] || 0) * 100).toFixed(0) + '/' + targets.er);
+  if (targets.em) targetBits.push('EM ' + Math.round(fight[28] || 0) + '/' + targets.em);
+
+  const rows = [
+    [hubText('Główne statystyki', 'Main stats'), mains + '/3'],
+    [hubText('Zestaw artefaktów', 'Artifact set'), sets.ok ? hubText('pasuje', 'matches') : hubText('nie pasuje', 'does not match')],
+    [hubText('RV na subach buildu', 'RV on build substats'), rv.toFixed(0) + '%'],
+    [hubText('Cele', 'Targets'), targetBits.join(' · ')]
+  ];
+  rows.forEach(([label, value]) => box.append(hubRow(label, value)));
+  return box;
+}
+
 function buildAdvicePanel(character, store, details) {
   if (!character) return null;
   const panel = el('div', 'panel advice');
   panel.append(el('h5', '', hubText('Polecany build artefaktów', 'Recommended artifact build')));
-  const build = hubFindBuild(character, store);
+  const active = resolveActiveBuild(character, store, details);
+  const build = active.build;
 
   if (!build) {
     panel.append(el('p', 'hint', hubText(
@@ -217,21 +442,35 @@ function buildAdvicePanel(character, store, details) {
     return panel;
   }
 
-  const [role, sets, mains, subs] = build;
-  const [sands, goblet, circlet] = mains.split('|');
-  const scaling = sands.split('/')[0];
+  const tabs = buildTabs(active.builds, build, (id) => {
+    if (showcaseDetails(details)) {
+      buildPick[buildPickId(details, character)] = id;
+      saveJsonSetting(BUILD_PICK_KEY, buildPick);
+      if (typeof renderDetail === 'function') renderDetail();
+    } else {
+      hub.view = Object.assign({}, hub.view, { buildId: id });
+      hubRender();
+    }
+  });
+  if (tabs) panel.append(tabs);
+
+  const scaling = (build.sands && build.sands[0]) || 'AT';
   const tags = el('div', 'advice-tags');
-  tags.append(el('span', 'advice-tag', hubText(HUB_ROLES[role][0], HUB_ROLES[role][1])));
+  const categoryLabel = hubText(HUB_ROLES[build.category][0], HUB_ROLES[build.category][1]);
+  tags.append(el('span', 'advice-tag', build.role));
+  if (build.role !== build.category && build.role !== categoryLabel) {
+    tags.append(el('span', 'advice-tag', categoryLabel));
+  }
   tags.append(el('span', 'advice-tag', hubText('Skaluje się z: ', 'Scales with: ') + hubStatName(scaling === 'ER' ? 'ER' : scaling)));
   panel.append(tags);
-  panel.append(hubRow(hubText('Zestaw', 'Set'), sets));
-  panel.append(hubRow(hubText('Piaski', 'Sands'), hubStatList(sands, hubText(' lub ', ' or '))));
-  panel.append(hubRow(hubText('Kielich', 'Goblet'), hubStatList(goblet, hubText(' lub ', ' or '))));
-  panel.append(hubRow(hubText('Diadem', 'Circlet'), hubStatList(circlet, hubText(' lub ', ' or '))));
-  panel.append(hubRow(hubText('Podstatystyki', 'Substats'), subs.split(',').map(hubStatName).join(' > ')));
+  if (build.weapon) panel.append(hubRow(hubText('Broń', 'Weapon'), build.weapon));
+  panel.append(hubRow(hubText('Zestaw', 'Set'), hubSetsLabel(build.sets)));
+  panel.append(hubRow(hubText('Piaski', 'Sands'), hubStatList(build.sands, hubText(' lub ', ' or '))));
+  panel.append(hubRow(hubText('Kielich', 'Goblet'), hubStatList(build.goblet, hubText(' lub ', ' or '))));
+  panel.append(hubRow(hubText('Diadem', 'Circlet'), hubStatList(build.circlet, hubText(' lub ', ' or '))));
+  panel.append(hubRow(hubText('Podstatystyki', 'Substats'), (build.substats || []).map(hubStatName).join(' > ')));
 
   if (details && details.equipList) {
-    const wanted = [sands, goblet, circlet];
     const check = el('div', 'advice-check');
     check.append(el('div', 'item-meta', hubText('Twoje główne statystyki', 'Your main stats')));
     HUB_SLOTS.forEach((slot, index) => {
@@ -242,14 +481,23 @@ function buildAdvicePanel(character, store, details) {
       if (!equipped) {
         value.textContent = hubText('brak artefaktu', 'nothing equipped');
       } else {
-        const ok = wanted[index].split('/').some((token) => hubTokenMatches(token, equipped));
+        const wanted = [build.sands, build.goblet, build.circlet][index] || [];
+        const ok = wanted.some((token) => hubTokenMatches(token, equipped));
         value.className = 'advice-value ' + (ok ? 'match-ok' : 'match-bad');
         value.append(icon(ok ? 'check' : 'x'), document.createTextNode(' ' + hubPropLabel(equipped)));
       }
       row.append(value);
       check.append(row);
     });
+    const sets = buildSetMatch(build, details.equipList, store);
+    const setRow = el('div', 'advice-row');
+    setRow.append(el('span', 'advice-label', hubText('Zestaw', 'Set')));
+    const setValue = el('span', 'advice-value ' + (sets.ok ? 'match-ok' : 'match-bad'));
+    setValue.append(icon(sets.ok ? 'check' : 'x'), document.createTextNode(' ' + (sets.ok ? hubText('zgodny z buildem', 'matches the build') : hubText('inny niż zalecany', 'different from the recommendation'))));
+    setRow.append(setValue);
+    check.append(setRow);
     panel.append(check);
+    panel.append(buildFitSummary(build, details, store, active.auto && active.builds.length > 1));
   }
   panel.append(hubSourceNote());
   return panel;
@@ -333,8 +581,8 @@ async function hubElement(element, seq) {
     button.style.setProperty('--i', String(index));
     button.append(createImage(getCharacterIcon(entry.character), entry.name));
     button.append(el('div', 'name', entry.name));
-    const build = hubFindBuild(entry.character, store);
-    button.append(el('div', 'meta', build ? hubText(HUB_ROLES[build[0]][0], HUB_ROLES[build[0]][1]) : ''));
+    const build = hubFindBuild(entry.character, store, { avatarId: entry.id });
+    button.append(el('div', 'meta', build ? hubText(HUB_ROLES[build.category][0], HUB_ROLES[build.category][1]) : ''));
     button.addEventListener('click', () => hubGo({ type: 'character', element, id: entry.id }));
     grid.append(button);
   });
@@ -363,7 +611,7 @@ async function hubCharacter(element, id, seq) {
   meta.append(elementIcon(character.Element), document.createTextNode(HUB_ELEMENT_NAMES[character.Element] || ''));
   text.append(meta);
   head.append(text);
-  wrapper.append(head, buildAdvicePanel(character, store, null));
+  wrapper.append(head, buildAdvicePanel(character, store, { avatarId: id }));
   hub.body.replaceChildren(wrapper);
 }
 
@@ -442,4 +690,5 @@ function buildHub() {
   });
 }
 
+rebuildHubBuildsIndex();
 buildHub();

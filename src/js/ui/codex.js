@@ -96,24 +96,28 @@ function codexAdd(target, cost) {
   });
 }
 
-/* Brakujące materiały: wzniesienia postaci powyżej obecnego etapu oraz talenty od poziomu bazowego do 10. */
-function codexMissing(data, details, entries) {
+/* Brakujące materiały: wzniesienia postaci powyżej obecnego etapu oraz talenty od poziomu bazowego do celu.
+   Domyślnie cel to wszystkie wzniesienia i talenty 10, żeby karta postaci działała jak dotychczas. */
+function codexMissing(data, details, entries, options) {
+  const talentTarget = options && options.talentTarget !== undefined ? options.talentTarget : CODEX_TARGET_LEVEL;
+  const promoteTarget = options && options.promoteTarget !== undefined ? options.promoteTarget : 6;
   const ascension = { items: {}, mora: 0 };
   const talents = { items: {}, mora: 0 };
   const phase = Number(details.propMap && details.propMap['1002'] && details.propMap['1002'].val);
 
   if (Number.isFinite(phase)) {
     data.promote.forEach((step) => {
-      if (step.level > phase) {
+      if (step.level > phase && step.level <= promoteTarget) {
         codexAdd(ascension.items, step.c);
         ascension.mora += step.m || 0;
       }
     });
   }
 
-  entries.forEach((entry) => {
+  entries.forEach((entry, index) => {
     if (entry.base === null) return;
-    for (let level = entry.base + 1; level <= CODEX_TARGET_LEVEL; level += 1) {
+    const target = Array.isArray(talentTarget) ? Number(talentTarget[index] || talentTarget[0] || CODEX_TARGET_LEVEL) : Number(talentTarget);
+    for (let level = entry.base + 1; level <= target; level += 1) {
       const step = entry.talent.levels[String(level)];
       if (!step) continue;
       codexAdd(talents.items, step.c);

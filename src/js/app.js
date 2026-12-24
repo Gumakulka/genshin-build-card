@@ -41,6 +41,7 @@ function renderDetail() {
 
   const character = store.characters[details.avatarId];
   const shown = (data.playerInfo.showAvatarInfoList || []).find((a) => String(a.avatarId) === String(details.avatarId));
+  if (typeof syncBuildAwareState === 'function') syncBuildAwareState();
   const panel = el('div', 'detail');
 
   const head = el('div', 'detail-head');

@@ -25,7 +25,21 @@ const TALENT_COSTS = {
   10: [700000, [3, 16], [3, 12], 2, 1]
 };
 
-const tools = { timer: null, talents: [[1, 10], [1, 10], [1, 10]] };
+const tools = { timer: null, talents: [[1, 10], [1, 10], [1, 10]], planSeq: 0 };
+const PLAN_KEY = 'upgradePlan';
+const PLAN_ASCENSIONS = [70, 80, 90];
+const PLAN_TALENTS = [6, 8, 9, 10];
+const PLAN_PROMOTE = { 70: 4, 80: 5, 90: 6 };
+const PLAN_GROUPS = [
+  ['books', 'Książki talentów', 'Talent books'],
+  ['boss', 'Materiały z bossów', 'Boss drops'],
+  ['weekly', 'Materiały z bossów tygodniowych', 'Weekly boss drops'],
+  ['local', 'Lokalne specjalności', 'Local specialties'],
+  ['enemy', 'Materiały wrogów', 'Enemy drops'],
+  ['gems', 'Klejnoty żywiołów', 'Elemental gems'],
+  ['crown', 'Korona wiedzy', 'Crown of Insight'],
+  ['other', 'Pozostałe', 'Other']
+];
 
 function talentTotals(ranges) {
   const total = { mora: 0, books: [0, 0, 0], common: [0, 0, 0], weekly: 0, crown: 0 };
@@ -246,6 +260,286 @@ function renderResin() {
   tools.timer = setInterval(update, 30000);
 }
 
+function plannerSaved() {
+  const saved = sanitizeObject(loadJsonSetting(PLAN_KEY, {}));
+  return {
+    selected: sanitizeObject(saved.selected),
+    ascension: PLAN_ASCENSIONS.includes(Number(saved.ascension)) ? Number(saved.ascension) : 90,
+    talents: PLAN_TALENTS.includes(Number(saved.talents)) ? Number(saved.talents) : 9,
+    checked: sanitizeObject(saved.checked)
+  };
+}
+
+function plannerStore(next) {
+  saveJsonSetting(PLAN_KEY, next);
+}
+
+function plannerCodexKinds(data) {
+  const weekly = {};
+  const boss = {};
+  ((data && data.talents) || []).forEach((talent) => {
+    Object.keys(talent.levels || {}).forEach((level) => {
+      if (Number(level) < 7) return;
+      Object.keys((talent.levels[level] && talent.levels[level].c) || {}).forEach((id) => {
+        if (String(id).indexOf('113') === 0) weekly[id] = true;
+      });
+    });
+  });
+  ((data && data.promote) || []).forEach((step) => {
+    Object.keys(step.c || {}).forEach((id) => {
+      if (String(id).indexOf('113') === 0) boss[id] = true;
+    });
+  });
+  return { weekly, boss };
+}
+
+function plannerItemGroup(id, item, kinds) {
+  const n = Number(id);
+  const name = item && item.name ? item.name : '';
+  if (n === 202) return 'mora';
+  if (n === 104319 || /Crown of Insight/i.test(name)) return 'crown';
+  if (/^(Teachings of|Guide to|Philosophies of)\s+/i.test(name)) return 'books';
+  if (kinds && kinds.weekly[id]) return 'weekly';
+  if (kinds && kinds.boss[id]) return 'boss';
+  if (n >= 113000 && n < 114000) return 'boss';
+  if (n >= 112000 && n < 113000) return 'enemy';
+  if (n >= 100000 && n < 102000) return 'local';
+  if (n >= 104100 && n < 104300) return 'gems';
+  return 'other';
+}
+
+function plannerBookSeries(name) {
+  const match = /^(?:Teachings of|Guide to|Philosophies of)\s+(.+)$/i.exec(String(name || ''));
+  return match ? match[1] : null;
+}
+
+function plannerBookDays(series) {
+  let group = -1;
+  FARM_REGIONS.forEach((region) => {
+    const index = region.books.indexOf(series);
+    if (index >= 0) group = index;
+  });
+  if (group < 0) return null;
+  const days = FARM_GROUP_DAYS[group].slice();
+  const today = typeof farmGameDay === 'function' ? farmGameDay() : new Date().getDay();
+  let next = today;
+  for (let ahead = 0; ahead < 7; ahead += 1) {
+    const day = (today + ahead) % 7;
+    if (day === 0 || days.includes(day)) {
+      next = day;
+      break;
+    }
+  }
+  return { days, next, todayOpen: today === 0 || days.includes(today), weekdays: days.concat(0) };
+}
+
+function plannerAddItems(target, items, data) {
+  Object.keys(items || {}).forEach((id) => {
+    if (!target[id]) target[id] = { id, count: 0, name: (data.items[id] && data.items[id].name) || id, icon: (data.items[id] && data.items[id].icon) || '' };
+    target[id].count += items[id];
+    if (data.items[id]) {
+      target[id].name = data.items[id].name;
+      target[id].icon = data.items[id].icon;
+    }
+  });
+}
+
+function plannerAggregate(rows) {
+  const items = {};
+  const kinds = { weekly: {}, boss: {} };
+  let mora = 0;
+  rows.forEach((row) => {
+    mora += (row.missing.ascension.mora || 0) + (row.missing.talents.mora || 0);
+    plannerAddItems(items, row.missing.ascension.items, row.data);
+    plannerAddItems(items, row.missing.talents.items, row.data);
+    const rowKinds = plannerCodexKinds(row.data);
+    Object.keys(rowKinds.weekly).forEach((id) => { kinds.weekly[id] = true; });
+    Object.keys(rowKinds.boss).forEach((id) => { kinds.boss[id] = true; });
+  });
+  const groups = {};
+  PLAN_GROUPS.forEach(([key]) => { groups[key] = []; });
+  Object.keys(items).forEach((id) => {
+    const group = plannerItemGroup(id, items[id], kinds);
+    if (group === 'mora') return;
+    (groups[group] || groups.other).push(items[id]);
+  });
+  Object.keys(groups).forEach((key) => groups[key].sort((a, b) => a.name.localeCompare(b.name)));
+  return { items, groups, mora };
+}
+
+function plannerResin(aggregate) {
+  let teachings = 0;
+  aggregate.groups.books.forEach((item) => {
+    const rank = /Philosophies/i.test(item.name) ? 9 : /Guide/i.test(item.name) ? 3 : 1;
+    teachings += item.count * rank;
+  });
+  const bookRuns = teachings ? Math.ceil(teachings / 8) : 0;
+  const bossCount = aggregate.groups.boss.concat(aggregate.groups.gems).reduce((sum, item) => sum + item.count, 0);
+  const weeklyCount = aggregate.groups.weekly.reduce((sum, item) => sum + item.count, 0);
+  return {
+    books: bookRuns * 20,
+    bosses: Math.ceil(bossCount / 2) * 40,
+    weekly: Math.ceil(weeklyCount / 2) * 30,
+    total: bookRuns * 20 + Math.ceil(bossCount / 2) * 40 + Math.ceil(weeklyCount / 2) * 30
+  };
+}
+
+function plannerShowcase() {
+  if (!state.last || !state.last.data) return [];
+  const data = state.last.data;
+  const store = state.last.store;
+  return (data.playerInfo.showAvatarInfoList || []).map((avatar) => {
+    const details = findDetails(data, avatar.avatarId);
+    const character = store.characters[avatar.avatarId];
+    return {
+      avatarId: avatar.avatarId,
+      details,
+      character,
+      name: getCharacterName(character, store)
+    };
+  }).filter((entry) => entry.details);
+}
+
+async function renderPlanner() {
+  const seq = ++tools.planSeq;
+  hub.title.textContent = hubText('Planer ulepszeń', 'Upgrade planner');
+  const wrapper = el('div', 'tool tool-wide');
+  wrapper.append(el('p', 'hub-intro', hubText(
+    'Zaznacz postacie z aktualnej gabloty, wybierz cel wzniesienia i talentów, a planer zsumuje brakujące materiały i wskaże dni farmienia książek.',
+    'Tick characters from the current showcase, pick ascension and talent targets, and the planner totals missing materials and talent-book farming days.'
+  )));
+
+  const roster = plannerShowcase();
+  if (!roster.length) {
+    wrapper.append(el('p', 'hub-intro', hubText(
+      'Najpierw wyszukaj gracza z publiczną gablotą. Planer korzysta z postaci widocznych w wizytówce.',
+      'Search a player with a public showcase first. The planner uses the characters shown on the profile.'
+    )));
+    hub.body.replaceChildren(wrapper);
+    return;
+  }
+
+  const saved = plannerSaved();
+  if (!Object.keys(saved.selected).length) {
+    roster.forEach((entry) => { saved.selected[String(entry.avatarId)] = true; });
+  }
+
+  const controls = el('div', 'panel');
+  controls.append(el('h5', '', hubText('Cele', 'Targets')));
+  const asc = document.createElement('select');
+  PLAN_ASCENSIONS.forEach((level) => {
+    const option = document.createElement('option');
+    option.value = String(level);
+    option.textContent = hubText('Wzniesienie do Lv. ', 'Ascend to Lv. ') + level;
+    asc.append(option);
+  });
+  asc.value = String(saved.ascension);
+  const talents = document.createElement('select');
+  PLAN_TALENTS.forEach((level) => {
+    const option = document.createElement('option');
+    option.value = String(level);
+    option.textContent = hubText('Talenty do ', 'Talents to ') + level;
+    talents.append(option);
+  });
+  talents.value = String(saved.talents);
+  const persist = () => {
+    saved.ascension = Number(asc.value);
+    saved.talents = Number(talents.value);
+    plannerStore(saved);
+    renderPlanner();
+  };
+  asc.addEventListener('change', persist);
+  talents.addEventListener('change', persist);
+  const targetRow = el('div', 'tool-row');
+  targetRow.append(asc, talents);
+  controls.append(targetRow);
+
+  const list = el('div', 'panel');
+  list.append(el('h5', '', hubText('Postacie z gabloty', 'Showcase characters')));
+  roster.forEach((entry) => {
+    const row = el('label', 'plan-char');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = saved.selected[String(entry.avatarId)] !== false;
+    box.addEventListener('change', () => {
+      saved.selected[String(entry.avatarId)] = box.checked;
+      plannerStore(saved);
+      renderPlanner();
+    });
+    row.append(box, el('span', '', entry.name + ' · Lv. ' + ((entry.details.propMap && entry.details.propMap['4001'] && entry.details.propMap['4001'].val) || '?')));
+    list.append(row);
+  });
+
+  const status = el('p', 'hint', hubText('Ładowanie kosztów postaci...', 'Loading character costs...'));
+  const result = el('div');
+  wrapper.append(controls, list, status, result);
+  hub.body.replaceChildren(wrapper);
+
+  const chosen = roster.filter((entry) => saved.selected[String(entry.avatarId)] !== false);
+  const rows = [];
+  for (let index = 0; index < chosen.length; index += 1) {
+    if (seq !== tools.planSeq) return;
+    status.textContent = hubText('Ładowanie ', 'Loading ') + chosen[index].name + ' (' + (index + 1) + '/' + chosen.length + ')';
+    const data = await loadCodex(chosen[index].avatarId);
+    if (seq !== tools.planSeq) return;
+    if (!data) continue;
+    const entries = codexLevels(data, chosen[index].details, chosen[index].character);
+    const missing = codexMissing(data, chosen[index].details, entries, {
+      talentTarget: saved.talents,
+      promoteTarget: PLAN_PROMOTE[saved.ascension]
+    });
+    rows.push({ data, missing, name: chosen[index].name });
+  }
+
+  if (seq !== tools.planSeq) return;
+  status.remove();
+  const aggregate = plannerAggregate(rows);
+  const resin = plannerResin(aggregate);
+  const summary = el('div', 'panel');
+  summary.append(el('h5', '', hubText('Suma braków', 'Missing totals')));
+  summary.append(statRow(hubText('Mora', 'Mora'), toolsNumber(aggregate.mora)));
+  summary.append(statRow(hubText('Przybliżona żywica', 'Approximate resin'), toolsNumber(resin.total)));
+  summary.append(el('div', 'item-meta', hubText(
+    'Żywica: książki ' + resin.books + ', bossowie ' + resin.bosses + ', tygodniowi ' + resin.weekly + '. To szacunek, nie dokładny drop.',
+    'Resin: books ' + resin.books + ', bosses ' + resin.bosses + ', weekly ' + resin.weekly + '. This is an estimate, not an exact drop table.'
+  )));
+  result.append(summary);
+
+  PLAN_GROUPS.forEach(([key, pl, en]) => {
+    const items = aggregate.groups[key];
+    if (!items.length) return;
+    const panel = el('div', 'panel');
+    panel.append(el('h5', '', hubText(pl, en)));
+    items.forEach((item) => {
+      const row = el('label', 'plan-item');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = Boolean(saved.checked[item.id]);
+      box.addEventListener('change', () => {
+        saved.checked[item.id] = box.checked;
+        plannerStore(saved);
+        row.classList.toggle('done', box.checked);
+      });
+      if (box.checked) row.classList.add('done');
+      const text = el('span', '', item.name + ' ×' + toolsNumber(item.count));
+      row.append(box, text);
+      if (key === 'books') {
+        const series = plannerBookSeries(item.name);
+        const schedule = series ? plannerBookDays(series) : null;
+        if (schedule) {
+          const days = schedule.days.map((day) => farmDayName(day, 'short')).join(' / ') + ' / ' + farmDayName(0, 'short');
+          const next = schedule.todayOpen
+            ? hubText('dziś dostępne', 'available today')
+            : hubText('najbliżej: ', 'next: ') + farmDayName(schedule.next, 'long');
+          row.append(el('span', 'item-meta', series + ' · ' + days + ' · ' + next));
+        }
+      }
+      panel.append(row);
+    });
+    result.append(panel);
+  });
+}
+
 const toolsBaseHome = hubHome;
 hubHome = function () {
   toolsBaseHome();
@@ -253,7 +547,8 @@ hubHome = function () {
   if (!tiles) return;
   tiles.append(
     hubButton('hub-tile', hubText('Kalkulator talentów', 'Talent calculator'), 'calculator', () => hubGo({ type: 'tool', id: 'talents' })),
-    hubButton('hub-tile', hubText('Żywica i resety', 'Resin and resets'), 'timer', () => hubGo({ type: 'tool', id: 'resin' }))
+    hubButton('hub-tile', hubText('Żywica i resety', 'Resin and resets'), 'timer', () => hubGo({ type: 'tool', id: 'resin' })),
+    hubButton('hub-tile', hubText('Planer ulepszeń', 'Upgrade planner'), 'list-checks', () => hubGo({ type: 'tool', id: 'planner' }))
   );
 };
 
@@ -270,6 +565,7 @@ hubRender = function () {
   hub.close.replaceChildren(icon('x'), document.createTextNode(hubText('Zamknij', 'Close')));
   hub.back.replaceChildren(icon('arrow-left'), document.createTextNode(hubText('Wróć', 'Back')));
   if (hub.view.id === 'talents') renderTalents();
+  else if (hub.view.id === 'planner') renderPlanner();
   else renderResin();
   hub.body.scrollTop = 0;
 };
@@ -277,5 +573,6 @@ hubRender = function () {
 const toolsBaseClose = closeHub;
 closeHub = function () {
   clearInterval(tools.timer);
+  tools.planSeq += 1;
   toolsBaseClose();
 };
