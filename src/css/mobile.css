@@ -235,8 +235,23 @@ body {
   }
 
   .map-launcher {
-    padding: 12px 8px;
+    top: auto;
+    right: 12px;
+    bottom: calc(76px + 12px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 14px;
     font-size: 13px;
+    border-right: 1px solid var(--accent);
+    border-radius: 999px;
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+
+  .map-launcher.hidden {
+    transform: translateY(18px);
+  }
+
+  body.typing .map-launcher {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
 
   .map-dock {

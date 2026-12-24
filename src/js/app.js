@@ -4,10 +4,26 @@ let cacheCountdownTimer = 0;
 
 const HERO_INTERVAL_MS = 4000;
 const HERO_LEAVE_MS = 450;
+const HERO_ELEMENT_TOKENS = {
+  Fire: '--el-fire', Water: '--el-water', Grass: '--el-grass', Electric: '--el-electric',
+  Ice: '--el-ice', Wind: '--el-wind', Rock: '--el-rock'
+};
 const HERO_ELEMENT_COLORS = {
   Fire: '#ff7a45', Water: '#4cc2ff', Grass: '#7bd84b', Electric: '#b985ff',
   Ice: '#9fe8ff', Wind: '#5fe0b8', Rock: '#f0b53a'
 };
+
+function heroElementColor(element) {
+  const fallback = HERO_ELEMENT_COLORS[element] || 'var(--accent)';
+  const token = HERO_ELEMENT_TOKENS[element];
+  if (!token || typeof getComputedStyle !== 'function') return fallback;
+  try {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+    return value || fallback;
+  } catch (error) {
+    return fallback;
+  }
+}
 const HERO_FALLBACK_ELEMENTS = {
   Furina: 'Water', Zhongli: 'Rock', Nahida: 'Grass', 'Raiden Shogun': 'Electric',
   Venti: 'Wind', 'Hu Tao': 'Fire'
@@ -165,7 +181,7 @@ function heroCurrent() {
 
 function setHeroBanner() {
   const entry = heroCurrent();
-  heroIcons.style.setProperty('--el', HERO_ELEMENT_COLORS[entry.element] || 'var(--accent)');
+  heroIcons.style.setProperty('--el', heroElementColor(entry.element));
 
   const meta = el('span', 'hero-banner-meta');
   meta.append(el('span', 'hero-banner-name', entry.name));
@@ -298,6 +314,7 @@ themeButton.addEventListener('click', () => {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
   saveSetting('theme', state.theme);
   applyTexts();
+  if (heroBanner) setHeroBanner();
 });
 
 input.addEventListener('input', () => {

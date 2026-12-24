@@ -296,7 +296,7 @@ body.farm-open {
 .farm-chip b {
   grid-column: 1;
   font-size: 15px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .farm-pin {
@@ -379,13 +379,13 @@ body.farm-open {
 }
 
 .farm-table th.farm-today {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 16%, var(--card-2));
 }
 
 .farm-table td.farm-today {
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
@@ -532,6 +532,57 @@ body.farm-open {
 
   .farm-overlay.open .farm-badge {
     animation: fx-glow 2.6s ease-in-out 0.8s infinite;
+  }
+}
+
+/* Mobile layout that must win over unify.css / theme.css (those load after mobile.css). */
+@media (max-width: 760px) {
+  .map-launcher {
+    top: auto;
+    right: 12px;
+    bottom: calc(76px + 12px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    padding: 10px 14px 10px 12px;
+    font-size: 13px;
+    border-right: 1px solid var(--accent);
+    border-radius: 999px;
+    writing-mode: horizontal-tb;
+    transform: none;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  }
+
+  .map-launcher:hover {
+    padding-right: 14px;
+  }
+
+  .map-launcher.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(18px);
+  }
+
+  body.typing .map-launcher {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .detail-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    overflow: visible;
+    border-radius: 16px;
+    scrollbar-width: none;
+  }
+
+  .detail-tab {
+    flex: none;
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+    border-radius: 12px;
   }
 }
 

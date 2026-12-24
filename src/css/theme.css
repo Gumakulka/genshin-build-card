@@ -268,9 +268,4 @@ form button[type='submit']:hover {
     width: 28px;
     height: 28px;
   }
-
-  .map-launcher {
-    padding: 9px 12px 9px 10px;
-    font-size: 13px;
-  }
 }

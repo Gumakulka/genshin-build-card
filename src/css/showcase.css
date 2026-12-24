@@ -5,6 +5,12 @@
   initial-value: #e8c872;
 }
 
+@property --accent-text {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e8c872;
+}
+
 @property --glow {
   syntax: '<color>';
   inherits: true;
@@ -18,24 +24,24 @@
 }
 
 :root {
-  transition: --accent 0.6s ease, --glow 0.6s ease, --glow-2 0.6s ease;
+  transition: --accent 0.6s ease, --accent-text 0.6s ease, --glow 0.6s ease, --glow-2 0.6s ease;
 }
 
-:root[data-element='Fire'] { --accent: #ff7a45; --glow: rgba(255, 122, 69, 0.16); --glow-2: rgba(255, 61, 46, 0.1); }
-:root[data-element='Water'] { --accent: #4cc2ff; --glow: rgba(76, 194, 255, 0.16); --glow-2: rgba(47, 107, 255, 0.1); }
-:root[data-element='Grass'] { --accent: #7bd84b; --glow: rgba(123, 216, 75, 0.16); --glow-2: rgba(47, 179, 107, 0.1); }
-:root[data-element='Electric'] { --accent: #b985ff; --glow: rgba(185, 133, 255, 0.16); --glow-2: rgba(111, 91, 255, 0.1); }
-:root[data-element='Ice'] { --accent: #9fe8ff; --glow: rgba(159, 232, 255, 0.16); --glow-2: rgba(111, 183, 255, 0.1); }
-:root[data-element='Wind'] { --accent: #5fe0b8; --glow: rgba(95, 224, 184, 0.16); --glow-2: rgba(47, 208, 200, 0.1); }
-:root[data-element='Rock'] { --accent: #f0b53a; --glow: rgba(240, 181, 58, 0.16); --glow-2: rgba(217, 130, 43, 0.1); }
+:root[data-element='Fire'] { --accent: var(--el-fire); --accent-text: var(--el-fire-text); --glow: rgba(255, 122, 69, 0.16); --glow-2: rgba(255, 61, 46, 0.1); }
+:root[data-element='Water'] { --accent: var(--el-water); --accent-text: var(--el-water-text); --glow: rgba(76, 194, 255, 0.16); --glow-2: rgba(47, 107, 255, 0.1); }
+:root[data-element='Grass'] { --accent: var(--el-grass); --accent-text: var(--el-grass-text); --glow: rgba(123, 216, 75, 0.16); --glow-2: rgba(47, 179, 107, 0.1); }
+:root[data-element='Electric'] { --accent: var(--el-electric); --accent-text: var(--el-electric-text); --glow: rgba(185, 133, 255, 0.16); --glow-2: rgba(111, 91, 255, 0.1); }
+:root[data-element='Ice'] { --accent: var(--el-ice); --accent-text: var(--el-ice-text); --glow: rgba(159, 232, 255, 0.16); --glow-2: rgba(111, 183, 255, 0.1); }
+:root[data-element='Wind'] { --accent: var(--el-wind); --accent-text: var(--el-wind-text); --glow: rgba(95, 224, 184, 0.16); --glow-2: rgba(47, 208, 200, 0.1); }
+:root[data-element='Rock'] { --accent: var(--el-rock); --accent-text: var(--el-rock-text); --glow: rgba(240, 181, 58, 0.16); --glow-2: rgba(217, 130, 43, 0.1); }
 
-:root[data-theme='light'][data-element='Fire'] { --accent: #d9531e; --glow: rgba(217, 83, 30, 0.14); }
-:root[data-theme='light'][data-element='Water'] { --accent: #1f8fd1; --glow: rgba(31, 143, 209, 0.14); }
-:root[data-theme='light'][data-element='Grass'] { --accent: #4a9e22; --glow: rgba(74, 158, 34, 0.14); }
-:root[data-theme='light'][data-element='Electric'] { --accent: #8a52e0; --glow: rgba(138, 82, 224, 0.14); }
-:root[data-theme='light'][data-element='Ice'] { --accent: #3aa6c9; --glow: rgba(58, 166, 201, 0.14); }
-:root[data-theme='light'][data-element='Wind'] { --accent: #1fa57f; --glow: rgba(31, 165, 127, 0.14); }
-:root[data-theme='light'][data-element='Rock'] { --accent: #c28a12; --glow: rgba(194, 138, 18, 0.14); }
+:root[data-theme='light'][data-element='Fire'] { --accent: var(--el-fire); --accent-text: var(--el-fire-text); --glow: rgba(217, 83, 30, 0.14); }
+:root[data-theme='light'][data-element='Water'] { --accent: var(--el-water); --accent-text: var(--el-water-text); --glow: rgba(31, 143, 209, 0.14); }
+:root[data-theme='light'][data-element='Grass'] { --accent: var(--el-grass); --accent-text: var(--el-grass-text); --glow: rgba(74, 158, 34, 0.14); }
+:root[data-theme='light'][data-element='Electric'] { --accent: var(--el-electric); --accent-text: var(--el-electric-text); --glow: rgba(138, 82, 224, 0.14); }
+:root[data-theme='light'][data-element='Ice'] { --accent: var(--el-ice); --accent-text: var(--el-ice-text); --glow: rgba(58, 166, 201, 0.14); }
+:root[data-theme='light'][data-element='Wind'] { --accent: var(--el-wind); --accent-text: var(--el-wind-text); --glow: rgba(31, 165, 127, 0.14); }
+:root[data-theme='light'][data-element='Rock'] { --accent: var(--el-rock); --accent-text: var(--el-rock-text); --glow: rgba(194, 138, 18, 0.14); }
 
 /* Tło: kule światła i iskry zmieniają kolor oraz kształt razem z żywiołem. */
 :root[data-element='Fire'] .fx-orb-2 { background: #ff3d2e; }
