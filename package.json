@@ -33,17 +33,38 @@
       {
         "from": "build/favicon.png",
         "to": "assets/favicon.png"
+      },
+      {
+        "from": "build/icon.ico",
+        "to": "assets/icon.ico"
       }
     ],
     "win": {
+      "icon": "build/icon.ico",
       "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
         {
           "target": "portable",
           "arch": [
             "x64"
           ]
         }
-      ],
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Genshin Build Card",
+      "artifactName": "${productName} Setup.${ext}"
+    },
+    "portable": {
       "artifactName": "${productName}.${ext}"
     }
   }
