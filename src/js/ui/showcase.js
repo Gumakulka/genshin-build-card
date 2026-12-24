@@ -478,7 +478,7 @@ function showcaseAttach() {
   }
 
   const { data, store } = state.last;
-  const character = store.characters[details.avatarId];
+  const character = typeof resolveCharacter === 'function' ? resolveCharacter(store, details.avatarId, details.skillDepotId) : store.characters[details.avatarId];
   showcaseSetElement(character && character.Element);
 
   const built = buildShowcase(details, character, data, store);

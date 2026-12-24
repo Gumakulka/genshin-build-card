@@ -222,4 +222,50 @@ test('touch devices ignore hover preview', () => {
   assert.equal(refs.info.hidden, true);
 });
 
+const profileCtx = vm.createContext({
+  state: { lang: 'pl' },
+  el: (tag, cls, text) => new Node(tag, cls, text),
+  t: (key) => ({
+    profileUnavailableTitle: 'Profil niedostępny',
+    profileUnavailable: 'Profil tego gracza jest niedostępny. Gra nie zwróciła danych konta, ale gablota postaci nadal może być widoczna.',
+    avatarAlt: 'Awatar gracza',
+    adventureRank: 'Poziom przygód',
+    worldLevel: 'Poziom świata',
+    achievements: 'Osiągnięcia',
+    region: 'Region'
+  }[key] || key),
+  createImage: () => new Node('img'),
+  getNamecardIcon: () => null,
+  getProfileIcon: () => 'UI_AvatarIcon_PlayerBoy',
+  HANDLED_KEYS: ['nickname', 'level', 'worldLevel', 'finishAchievementNum'],
+  codexChip: (iconName, label, value) => {
+    const chip = new Node('span', 'chip', String(label) + ' ' + String(value));
+    return chip;
+  }
+});
+vm.runInContext(readFileSync(resolve(root, 'src/js/ui/profile.js'), 'utf8'), profileCtx);
+const profileRun = (source) => vm.runInContext(source, profileCtx);
+test('unavailable profile shows a notice instead of placeholder nickname', () => {
+  const profile = profileRun("buildProfile({ uid: '700000001', profileUnavailable: true, playerInfo: { nickname: '???', level: 1 } }, { namecards: {}, pfps: {}, characters: {} })");
+  assert.match(profile.textContent, /Profil niedostępny/);
+  assert.match(profile.textContent, /gablota postaci nadal może być widoczna/);
+  assert.equal(profile.textContent.includes('???'), false);
+});
+test('unavailable profile chips keep UID and hide placeholder stats', () => {
+  const chips = profileRun("buildChips({ uid: '700000001', profileUnavailable: true, playerInfo: { nickname: '???', level: 1, worldLevel: 0, finishAchievementNum: 0 } })");
+  assert.match(chips.textContent, /700000001/);
+  assert.equal(chips.textContent.includes('Poziom przygód'), false);
+});
+profileCtx.state.lang = 'en';
+profileCtx.t = (key) => ({
+  profileUnavailableTitle: 'Profile unavailable',
+  profileUnavailable: 'This player profile is unavailable. The game did not return account details, but the character showcase may still be visible.',
+  avatarAlt: 'Player avatar'
+}[key] || key);
+test('unavailable profile notice is localized in English', () => {
+  const profile = profileRun("buildProfile({ uid: '700000001', profileUnavailable: true, playerInfo: { nickname: '???', level: 1 } }, { namecards: {}, pfps: {}, characters: {} })");
+  assert.match(profile.textContent, /Profile unavailable/);
+  assert.match(profile.textContent, /character showcase may still be visible/);
+});
+
 console.log('Passed ' + passed + ' UI logic tests. DOM is simulated; browser layout is not tested.');

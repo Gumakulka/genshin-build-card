@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +48,21 @@ function game8Html(list = names) {
   return '<html><body><table>' + rows + '</table></body></html>';
 }
 
+function game8IconHtml(list = names) {
+  const rows = list.map((name) => (
+    '<tr>\n<td>' + name + '</td>\n<td>DPS<br>\n<b>Main Stats:</b><br>\n' +
+    '<div><img alt="Genshin - Hourglass" />: ATK%</div>\n' +
+    '<div><img alt="Genshin - Goblet" />: Pyro DMG Bonus</div>\n' +
+    '<div><img alt="Genshin - Circlet" />: CRIT Rate</div>\n' +
+    '<b>Sub Stats:</b><br>\n • CRIT Rate<br>• CRIT DMG<br>• ATK%\n</td>\n</tr>'
+  )).join('');
+  return '<html><body><table>' + rows + '</table></body></html>';
+}
+
+function uidPayload(ttl = 45) {
+  return JSON.stringify({ playerInfo: { nickname: 'CachedUID' }, ttl });
+}
+
 function characterPayload(id) {
   return {
     data: {
@@ -87,12 +103,12 @@ await test('successful /builds stores last-good snapshot', async () => {
   assert.equal(typeof data.source, 'string');
   assert.ok(data.builds && data.builds.Amber);
   assert.equal(data.stale, undefined);
-  assert.ok(cacheStore.has('https://genshin-proxy.invalid/builds-v1'));
+  assert.ok(cacheStore.has('https://genshin-proxy.invalid/builds-v2'));
   assert.ok(cacheStore.has('https://genshin-proxy.invalid/builds-last-good-v1'));
 });
 
 await test('failed Game8 fetch returns last-good with stale true', async () => {
-  cacheStore.delete('https://genshin-proxy.invalid/builds-v1');
+  cacheStore.delete('https://genshin-proxy.invalid/builds-v2');
   const realNow = Date.now;
   Date.now = () => realNow() + 2 * 60 * 60 * 1000;
   fetchImpl = async () => new Response('nope', { status: 503 });
@@ -121,6 +137,39 @@ await test('parse failure without last-good still returns 502', async () => {
   assert.equal(data.error, 'Parse failed');
 });
 
+await test('Game8 icon table layout parses at least 20 builds', async () => {
+  cacheStore.clear();
+  const isolated = (await import(pathToFileURL(resolve(root, 'worker/index.js')).href + '?icons=' + Date.now())).default;
+  fetchImpl = async () => new Response(game8IconHtml(), { status: 200, headers: { 'content-type': 'text/html' } });
+  const request = new Request('https://genshin-proxy.invalid/builds', { headers: { Origin: 'https://gumakulka.github.io' } });
+  const response = await isolated.fetch(request, {}, ctx);
+  await flush();
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.ok(Object.keys(data.builds).length >= 20);
+  assert.deepEqual(data.builds.Amber, ['DPS', '', 'AT|ED|CR', 'CR,CD,AT']);
+});
+
+await test('saved Game8 fixture snippet parses with icon slots', async () => {
+  cacheStore.clear();
+  const snippet = readFileSync(resolve(root, 'scripts/fixtures/game8-builds-table.html'), 'utf8');
+  assert.match(snippet, /alt=['"]Genshin - Hourglass['"]/);
+  assert.match(snippet, /Main Stats:/);
+  assert.match(snippet, /Sub Stats:/);
+  const padded = snippet.replace('</table>', game8IconHtml().replace(/^<html><body><table>/, '').replace(/<\/table><\/body><\/html>$/, '') + '</table>');
+  const isolated = (await import(pathToFileURL(resolve(root, 'worker/index.js')).href + '?fixture=' + Date.now())).default;
+  fetchImpl = async () => new Response(padded, { status: 200, headers: { 'content-type': 'text/html' } });
+  const request = new Request('https://genshin-proxy.invalid/builds', { headers: { Origin: 'https://gumakulka.github.io' } });
+  const response = await isolated.fetch(request, {}, ctx);
+  await flush();
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.builds.Aino[0], 'Support');
+  assert.equal(data.builds.Aino[2], 'EM|EM|CR/EM');
+  assert.ok(data.builds.Aino[3].includes('EM'));
+  assert.equal(data.builds.Albedo[0], 'Sub-DPS');
+});
+
 await test('/character is cached in caches.default', async () => {
   let calls = 0;
   fetchImpl = async (url) => {
@@ -144,6 +193,74 @@ await test('/character is cached in caches.default', async () => {
     assert.equal(second.status, 200);
     assert.equal((await second.json()).id, 10000002);
     assert.equal(calls, 1);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+await test('/uid/:id caches HTTP 200 JSON using Enka ttl', async () => {
+  let calls = 0;
+  fetchImpl = async (url) => {
+    calls += 1;
+    if (String(url).includes('/uid/700000001')) {
+      return new Response(uidPayload(45), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error('unexpected ' + url);
+  };
+  const first = await call('/uid/700000001');
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).playerInfo.nickname, 'CachedUID');
+  assert.equal(calls, 1);
+  assert.ok(cacheStore.has('https://genshin-proxy.invalid/uid-v1-700000001'));
+  const second = await call('/uid/700000001');
+  assert.equal(second.status, 200);
+  assert.equal((await second.json()).playerInfo.nickname, 'CachedUID');
+  assert.equal(calls, 1);
+});
+
+await test('/uid/:id does not cache error responses', async () => {
+  let calls = 0;
+  fetchImpl = async (url) => {
+    calls += 1;
+    if (String(url).includes('/uid/700000002')) {
+      return new Response('{"code":"not_found"}', { status: 404, headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error('unexpected ' + url);
+  };
+  const first = await call('/uid/700000002');
+  assert.equal(first.status, 404);
+  const second = await call('/uid/700000002');
+  assert.equal(second.status, 404);
+  assert.equal(calls, 2);
+  assert.equal(cacheStore.has('https://genshin-proxy.invalid/uid-v1-700000002'), false);
+});
+
+await test('/uid/:id clamps ttl between 15 and 3600 seconds', async () => {
+  let calls = 0;
+  fetchImpl = async (url) => {
+    calls += 1;
+    if (String(url).includes('/uid/700000003')) {
+      return new Response(uidPayload(5), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error('unexpected ' + url);
+  };
+  await call('/uid/700000003');
+  assert.equal(calls, 1);
+  cacheStore.delete('https://genshin-proxy.invalid/uid-v1-700000003');
+  const realNow = Date.now;
+  Date.now = () => realNow() + 10 * 1000;
+  try {
+    const cached = await call('/uid/700000003');
+    assert.equal(cached.status, 200);
+    assert.equal(calls, 1);
+  } finally {
+    Date.now = realNow;
+  }
+  cacheStore.delete('https://genshin-proxy.invalid/uid-v1-700000003');
+  Date.now = () => realNow() + 16 * 1000;
+  try {
+    await call('/uid/700000003');
+    assert.equal(calls, 2);
   } finally {
     Date.now = realNow;
   }

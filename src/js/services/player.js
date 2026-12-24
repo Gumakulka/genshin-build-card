@@ -131,17 +131,27 @@ async function fetchPlayerNetwork(uid) {
       error.network = true;
       throw error;
     }
-    if (!response.ok) {
-      const failure = new Error(t('errors')[response.status] || t('generic') + response.status);
-      failure.status = response.status;
-      throw failure;
-    }
-    let data;
+    let data = null;
     try {
       data = await response.json();
     } catch (error) {
+      if (!response.ok) {
+        const failure = new Error(t('errors')[response.status] || t('generic') + response.status);
+        failure.status = response.status;
+        throw failure;
+      }
       const failure = new Error(t('generic') + 'JSON');
       failure.network = true;
+      throw failure;
+    }
+    if (!response.ok) {
+      const code = data && typeof data === 'object' ? data.code : '';
+      let message = t('errors')[response.status] || t('generic') + response.status;
+      if (response.status === 404 && code === 'profile_unavailable') message = t('profileUnavailableError');
+      if (response.status === 504 || code === 'upstream_timeout') message = t('errors')[504] || t('upstreamTimeout');
+      const failure = new Error(message);
+      failure.status = response.status;
+      failure.code = code;
       throw failure;
     }
     if (!hasPlayerInfo(data)) throw new Error(t('generic') + 'data');

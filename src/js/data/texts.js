@@ -82,6 +82,10 @@ const TEXT = {
     noDetails: 'Szczegóły postaci są niedostępne. Gablota gracza może być ukryta albo serwer nie zwrócił pełnych danych.',
     noCharacterDetails: 'Brak szczegółów dla tej postaci w danych z serwera.',
     pickHint: 'Kliknij postać, aby zobaczyć broń, artefakty i statystyki.',
+    profileUnavailableTitle: 'Profil niedostępny',
+    profileUnavailable: 'Profil tego gracza jest niedostępny. Gra nie zwróciła danych konta, ale gablota postaci nadal może być widoczna.',
+    profileUnavailableError: 'Ten gracz istnieje, ale profil jest niedostępny i gablota nie pokazuje postaci.',
+    upstreamTimeout: 'Serwer gry nie odpowiedział na czas. Spróbuj ponownie później.',
     errors: {
       400: 'Nieprawidłowy format UID.',
       403: 'Serwer odrzucił zapytanie z tej strony.',
@@ -89,7 +93,8 @@ const TEXT = {
       424: 'Gra jest w trakcie konserwacji. Spróbuj później.',
       429: 'Za dużo zapytań. Odczekaj chwilę.',
       500: 'Błąd serwera Enka.Network.',
-      503: 'Serwer Enka.Network jest niedostępny.'
+      503: 'Serwer Enka.Network jest niedostępny.',
+      504: 'Serwer gry nie odpowiedział na czas. Spróbuj ponownie później.'
     },
     generic: 'Błąd: '
   },
@@ -175,6 +180,10 @@ const TEXT = {
     noDetails: 'Character details are unavailable. The player showcase may be hidden or the server did not return full data.',
     noCharacterDetails: 'No details for this character in the server data.',
     pickHint: 'Click a character to see weapon, artifacts and stats.',
+    profileUnavailableTitle: 'Profile unavailable',
+    profileUnavailable: 'This player profile is unavailable. The game did not return account details, but the character showcase may still be visible.',
+    profileUnavailableError: 'This player exists, but the profile is unavailable and the showcase has no characters.',
+    upstreamTimeout: 'The game servers did not answer in time. Try again later.',
     errors: {
       400: 'Invalid UID format.',
       403: 'The server rejected the request from this page.',
@@ -182,7 +191,8 @@ const TEXT = {
       424: 'The game is under maintenance. Try again later.',
       429: 'Too many requests. Please wait a moment.',
       500: 'Enka.Network server error.',
-      503: 'Enka.Network server is unavailable.'
+      503: 'Enka.Network server is unavailable.',
+      504: 'The game servers did not answer in time. Try again later.'
     },
     generic: 'Error: '
   }

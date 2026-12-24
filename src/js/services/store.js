@@ -4,6 +4,7 @@ const STORE_CACHE_NAME = 'genshin-store-v2';
 const STORE_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
 const STORE_TIMEOUT_MS = 15000;
 const STORE_ID = /^\d{1,12}$/;
+const STORE_VARIANT_ID = /^\d{1,12}-\d{1,12}$/;
 
 function storeRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -98,16 +99,50 @@ function normalizeCostumes(value) {
   return result;
 }
 
-function normalizeAvatars(data) {
+function normalizeAvatarRecord(id, source) {
+  const character = { ...source, SideIconName: normIcon(source.SideIconName || source.SideIcon), Icon: normIcon(source.Icon || source.icon), Art: normIcon(source.Art || source.art), Consts: source.Consts || [], Skills: source.Skills || [], Costumes: normalizeCostumes(source.Costumes) };
+  if (id === '10000062' || String(id).startsWith('10000062-')) delete character.NameTextMapHash;
+  return character;
+}
+
+function normalizeAvatarData(data) {
   const characters = Object.create(null);
+  const characterVariants = Object.create(null);
+  const pendingBases = Object.create(null);
   Object.keys(storeRecord(data) ? data : {}).forEach((id) => {
     const source = data[id];
-    if (!STORE_ID.test(id) || !storeRecord(source)) return;
-    const character = { ...source, SideIconName: normIcon(source.SideIconName || source.SideIcon), Icon: normIcon(source.Icon || source.icon), Art: normIcon(source.Art || source.art), Consts: source.Consts || [], Skills: source.Skills || [], Costumes: normalizeCostumes(source.Costumes) };
-    if (id === '10000062') delete character.NameTextMapHash;
-    characters[id] = character;
+    if (!storeRecord(source)) return;
+    if (STORE_ID.test(id)) {
+      characters[id] = normalizeAvatarRecord(id, source);
+      return;
+    }
+    if (!STORE_VARIANT_ID.test(id)) return;
+    characterVariants[id] = normalizeAvatarRecord(id, source);
+    const baseId = id.slice(0, id.indexOf('-'));
+    if (!pendingBases[baseId]) pendingBases[baseId] = [];
+    pendingBases[baseId].push(id);
   });
-  return characters;
+  Object.keys(pendingBases).forEach((baseId) => {
+    if (characters[baseId]) return;
+    const keys = pendingBases[baseId].slice().sort();
+    characters[baseId] = characterVariants[keys[0]];
+  });
+  return { characters, characterVariants };
+}
+
+function normalizeAvatars(data) {
+  return normalizeAvatarData(data).characters;
+}
+
+function resolveCharacter(store, avatarId, skillDepotId) {
+  if (!store) return null;
+  const id = String(avatarId);
+  const depot = skillDepotId === undefined || skillDepotId === null || skillDepotId === '' ? '' : String(skillDepotId);
+  if (depot && store.characterVariants) {
+    const variant = store.characterVariants[id + '-' + depot];
+    if (variant) return variant;
+  }
+  return store.characters ? store.characters[id] || store.characters[avatarId] || null : null;
 }
 
 function normalizePfps(data) {
@@ -129,17 +164,18 @@ function normalizeNamecards(data) {
 }
 
 function emptyStore() {
-  return { characters: Object.create(null), pfps: Object.create(null), namecards: Object.create(null), loc: {} };
+  return { characters: Object.create(null), characterVariants: Object.create(null), pfps: Object.create(null), namecards: Object.create(null), loc: {} };
 }
 
 function loadStore() {
   if (!storePromise) {
     storePromise = Promise.all(['avatars.json', 'pfps.json', 'namecards.json', 'locs.json'].map(fetchJson)).then(([avatars, pfps, namecards, locs]) => {
-      const characters = normalizeAvatars(avatars);
+      const parsedAvatars = normalizeAvatarData(avatars);
+      const characters = parsedAvatars.characters;
       const normalizedPfps = normalizePfps(pfps);
       const normalizedNamecards = normalizeNamecards(namecards);
       if (!Object.keys(characters).length || !Object.keys(normalizedPfps).length || !Object.keys(normalizedNamecards).length || !locs) storePromise = null;
-      return { characters, pfps: normalizedPfps, namecards: normalizedNamecards, loc: locs || {} };
+      return { characters, characterVariants: parsedAvatars.characterVariants, pfps: normalizedPfps, namecards: normalizedNamecards, loc: locs || {} };
     }).catch((error) => {
       console.error('Could not load Enka store', error);
       storePromise = null;
