@@ -15,6 +15,7 @@ body.hub-open {
 
 .hub {
   --c: var(--accent);
+  --c-text: var(--accent-text);
   position: fixed;
   inset: 0;
   z-index: 70;
@@ -34,13 +35,13 @@ body.hub-open {
   transition: opacity 0.35s ease;
 }
 
-.hub[data-element='Fire'] { --c: #ff7a4d; }
-.hub[data-element='Water'] { --c: #4cc2ff; }
-.hub[data-element='Grass'] { --c: #8ee05a; }
-.hub[data-element='Electric'] { --c: #b58cff; }
-.hub[data-element='Ice'] { --c: #9fe7f5; }
-.hub[data-element='Wind'] { --c: #5cf0c0; }
-.hub[data-element='Rock'] { --c: #f5c242; }
+.hub[data-element='Fire'] { --c: var(--el-fire); --c-text: var(--el-fire-text); }
+.hub[data-element='Water'] { --c: var(--el-water); --c-text: var(--el-water-text); }
+.hub[data-element='Grass'] { --c: var(--el-grass); --c-text: var(--el-grass-text); }
+.hub[data-element='Electric'] { --c: var(--el-electric); --c-text: var(--el-electric-text); }
+.hub[data-element='Ice'] { --c: var(--el-ice); --c-text: var(--el-ice-text); }
+.hub[data-element='Wind'] { --c: var(--el-wind); --c-text: var(--el-wind-text); }
+.hub[data-element='Rock'] { --c: var(--el-rock); --c-text: var(--el-rock-text); }
 
 .hub-header {
   position: relative;
@@ -67,7 +68,7 @@ body.hub-open {
   font-family: var(--font-display);
   font-size: 1.25rem;
   letter-spacing: 0.06em;
-  color: var(--c);
+  color: var(--c-text, var(--c));
 }
 
 .hub-back,
@@ -118,6 +119,7 @@ body.hub-open {
 
 .hub-element {
   --c: var(--accent);
+  --c-text: var(--accent-text);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -133,13 +135,13 @@ body.hub-open {
   cursor: pointer;
 }
 
-.hub-element[data-element='Fire'] { --c: #ff7a4d; }
-.hub-element[data-element='Water'] { --c: #4cc2ff; }
-.hub-element[data-element='Grass'] { --c: #8ee05a; }
-.hub-element[data-element='Electric'] { --c: #b58cff; }
-.hub-element[data-element='Ice'] { --c: #9fe7f5; }
-.hub-element[data-element='Wind'] { --c: #5cf0c0; }
-.hub-element[data-element='Rock'] { --c: #f5c242; }
+.hub-element[data-element='Fire'] { --c: var(--el-fire); --c-text: var(--el-fire-text); }
+.hub-element[data-element='Water'] { --c: var(--el-water); --c-text: var(--el-water-text); }
+.hub-element[data-element='Grass'] { --c: var(--el-grass); --c-text: var(--el-grass-text); }
+.hub-element[data-element='Electric'] { --c: var(--el-electric); --c-text: var(--el-electric-text); }
+.hub-element[data-element='Ice'] { --c: var(--el-ice); --c-text: var(--el-ice-text); }
+.hub-element[data-element='Wind'] { --c: var(--el-wind); --c-text: var(--el-wind-text); }
+.hub-element[data-element='Rock'] { --c: var(--el-rock); --c-text: var(--el-rock-text); }
 
 .hub-element:hover {
   border-color: var(--c);
@@ -262,7 +264,7 @@ body.hub-open {
 .advice-tag {
   padding: 3px 10px;
   font-size: 12px;
-  color: var(--accent);
+  color: var(--accent-text);
   border: 1px solid var(--accent);
   border-radius: 999px;
 }
@@ -322,7 +324,7 @@ body.hub-open {
 }
 
 .advice-note a {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 @media (prefers-reduced-motion: no-preference) {

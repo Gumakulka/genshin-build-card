@@ -334,10 +334,29 @@ table.compare th {
 
 table.compare td.better {
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 @media (max-width: 760px) {
+  .detail-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    overflow: visible;
+    border-radius: 16px;
+  }
+
+  .detail-tab {
+    flex: none;
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+    border-radius: 12px;
+  }
+
   .profile-body {
     padding: 20px 16px;
   }
@@ -364,9 +383,5 @@ table.compare td.better {
   .chips .chip {
     min-width: 96px;
     padding: 10px 12px;
-  }
-
-  .detail-tab {
-    padding: 8px 14px;
   }
 }

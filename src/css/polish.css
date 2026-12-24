@@ -1,7 +1,7 @@
 /* Poprawki wyglądu po wydaniu karty postaci: link, interaktywne ikony, panel opisu, szkielet ładowania, dolny pasek. */
 .codex-source a {
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
   text-underline-offset: 3px;

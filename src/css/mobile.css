@@ -234,9 +234,9 @@ body {
     font-size: 13px;
   }
 
+  /* Dolny pasek ma już Mapę; pływający przycisk zasłaniał kartę podczas przewijania. */
   .map-launcher {
-    padding: 12px 8px;
-    font-size: 13px;
+    display: none;
   }
 
   .map-dock {
