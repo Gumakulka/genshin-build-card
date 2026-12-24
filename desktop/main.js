@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, shell, session } = require('electron');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { PAGE_CSP, safeExternal, isAllowedHost } = require('./security');
 
 const ROOT = path.join(__dirname, '..');
 const ASSETS = app.isPackaged ? path.join(process.resourcesPath, 'assets') : path.join(ROOT, 'build');
@@ -13,11 +14,15 @@ const TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
-  '.jpg': 'image/jpeg'
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2'
 };
 const BASE_HEADERS = {
   'Cache-Control': 'no-store',
-  'X-Content-Type-Options': 'nosniff'
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': PAGE_CSP + "; frame-ancestors 'none'",
+  'Referrer-Policy': 'no-referrer'
 };
 const HIDE_SCROLLBAR_CSS = 'html { scrollbar-width: none; } ::-webkit-scrollbar { display: none; }';
 const BACKGROUND_COLOR = '#0b0b0f';
@@ -37,7 +42,7 @@ function send(res, status, type, body) {
   res.end(body);
 }
 
-function listen(server, port) {
+function listen(server, port, assignPort) {
   return new Promise((resolve, reject) => {
     const onError = (error) => {
       server.removeListener('listening', onListening);
@@ -45,7 +50,9 @@ function listen(server, port) {
     };
     const onListening = () => {
       server.removeListener('error', onError);
-      resolve(server.address().port);
+      const actual = server.address().port;
+      if (assignPort) assignPort(actual);
+      resolve(actual);
     };
     server.once('error', onError);
     server.once('listening', onListening);
@@ -54,7 +61,12 @@ function listen(server, port) {
 }
 
 async function startServer() {
+  let actualPort = 0;
   const server = http.createServer((req, res) => {
+    if (!isAllowedHost(req.headers.host, actualPort)) {
+      send(res, 403, 'text/plain; charset=utf-8', 'Forbidden');
+      return;
+    }
     let name;
     try {
       const requested = new URL(req.url, 'http://127.0.0.1').pathname;
@@ -79,8 +91,8 @@ async function startServer() {
   // Stały port zachowuje ten sam origin (localStorage); gdy zajęty, bierzemy wolny port systemowy.
   for (const port of [PREFERRED_PORT, 0]) {
     try {
-      const actual = await listen(server, port);
-      return 'http://127.0.0.1:' + actual + '/';
+      actualPort = await listen(server, port, (actual) => { actualPort = actual; });
+      return 'http://127.0.0.1:' + actualPort + '/';
     } catch (error) {
       console.error(error);
     }
@@ -157,7 +169,8 @@ function createWindow(url) {
   });
 
   win.webContents.setWindowOpenHandler(({ url: target }) => {
-    if (/^https?:\/\//.test(target)) shell.openExternal(target);
+    const safe = safeExternal(target);
+    if (safe) shell.openExternal(safe);
     return { action: 'deny' };
   });
 
@@ -171,7 +184,8 @@ function createWindow(url) {
     }
     if (targetOrigin !== origin) {
       event.preventDefault();
-      if (/^https?:\/\//.test(target)) shell.openExternal(target);
+      const safe = safeExternal(target);
+      if (safe) shell.openExternal(safe);
     }
   });
 

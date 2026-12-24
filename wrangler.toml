@@ -1,0 +1,13 @@
+name = "genshin-proxy"
+main = "worker/index.js"
+compatibility_date = "2026-12-24"
+
+# 60 requests / 60 s per key (route + client IP). High enough for shared NAT,
+# low enough to blunt casual scraping of Enka, Yatta and Game8 through this proxy.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
