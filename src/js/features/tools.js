@@ -548,7 +548,7 @@ hubHome = function () {
   tiles.append(
     hubButton('hub-tile', hubText('Kalkulator talentów', 'Talent calculator'), 'calculator', () => hubGo({ type: 'tool', id: 'talents' })),
     hubButton('hub-tile', hubText('Żywica i resety', 'Resin and resets'), 'timer', () => hubGo({ type: 'tool', id: 'resin' })),
-    hubButton('hub-tile', hubText('Planer ulepszeń', 'Upgrade planner'), 'list-checks', () => hubGo({ type: 'tool', id: 'planner' }))
+    hubButton('hub-tile', hubText('Planer ulepszeń', 'Upgrade planner'), 'book-open', () => hubGo({ type: 'tool', id: 'planner' }))
   );
 };
 
