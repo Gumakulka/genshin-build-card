@@ -6,6 +6,7 @@ const CACHE_KEEP = 10;
 const CACHE_MIN_KEEP = 3;
 const CACHE_INDEX = 'player-index';
 const PLAYER_UID = /^\d{9}$/;
+const inFlight = new Map();
 
 function playerRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -82,16 +83,32 @@ function storeEntry(uid, key, payload) {
   try { localStorage.setItem(key, text); } catch (error) { /* Zapis jest opcjonalny. */ }
 }
 
-function getCache(uid) {
+function readCacheEntry(uid) {
   try {
     const raw = localStorage.getItem('player-' + uid);
     if (!raw) return null;
     const cached = JSON.parse(raw);
-    if (cached && Number.isFinite(cached.expires) && Date.now() < cached.expires && hasPlayerInfo(cached.data)) {
-      cacheTouch(uid);
-      return cached.data;
-    }
+    if (cached && Number.isFinite(cached.expires) && hasPlayerInfo(cached.data)) return cached;
   } catch (error) { /* Uszkodzony lub niedostępny cache. */ }
+  return null;
+}
+
+function getCacheMeta(uid) {
+  const empty = { valid: false, expiresAt: 0, remaining: 0 };
+  if (!PLAYER_UID.test(String(uid))) return empty;
+  const cached = readCacheEntry(uid);
+  if (!cached) return empty;
+  const remainingMs = cached.expires - Date.now();
+  if (remainingMs <= 0) return empty;
+  return { valid: true, expiresAt: cached.expires, remaining: Math.max(0, Math.ceil(remainingMs / 1000)) };
+}
+
+function getCache(uid) {
+  const cached = readCacheEntry(uid);
+  if (cached && Date.now() < cached.expires) {
+    cacheTouch(uid);
+    return cached.data;
+  }
   playerRemove('player-' + uid);
   return null;
 }
@@ -103,10 +120,7 @@ function setCache(uid, data) {
   storeEntry(uid, 'player-' + uid, { expires: Date.now() + ttl, data });
 }
 
-async function fetchPlayer(uid) {
-  if (!PLAYER_UID.test(String(uid))) throw new Error(t('uidLength'));
-  const cached = getCache(uid);
-  if (cached) return cached;
+async function fetchPlayerNetwork(uid) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
@@ -117,7 +131,11 @@ async function fetchPlayer(uid) {
       error.network = true;
       throw error;
     }
-    if (!response.ok) throw new Error(t('errors')[response.status] || t('generic') + response.status);
+    if (!response.ok) {
+      const failure = new Error(t('errors')[response.status] || t('generic') + response.status);
+      failure.status = response.status;
+      throw failure;
+    }
     let data;
     try {
       data = await response.json();
@@ -133,6 +151,17 @@ async function fetchPlayer(uid) {
     if (controller.signal.aborted) error.network = true;
     throw error;
   } finally { clearTimeout(timer); }
+}
+
+async function fetchPlayer(uid) {
+  if (!PLAYER_UID.test(String(uid))) throw new Error(t('uidLength'));
+  const key = String(uid);
+  const cached = getCache(key);
+  if (cached) return cached;
+  if (inFlight.has(key)) return inFlight.get(key);
+  const pending = fetchPlayerNetwork(key).finally(() => { inFlight.delete(key); });
+  inFlight.set(key, pending);
+  return pending;
 }
 
 function saveOffline(uid, data) {

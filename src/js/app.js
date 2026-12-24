@@ -1,5 +1,6 @@
 /* Składanie widoku, wyszukiwanie gracza i uruchomienie aplikacji. Ładowany jako ostatni. */
 let searchSequence = 0;
+let cacheCountdownTimer = 0;
 
 const HERO_INTERVAL_MS = 4000;
 const HERO_LEAVE_MS = 450;
@@ -77,11 +78,52 @@ function renderDetail() {
   box.append(panel);
 }
 
+function stopCacheCountdown() {
+  if (cacheCountdownTimer) {
+    clearInterval(cacheCountdownTimer);
+    cacheCountdownTimer = 0;
+  }
+}
+
+function cacheBannerText(meta) {
+  if (!meta || !meta.valid || meta.remaining <= 0) return t('cacheReady');
+  const template = state.fromCache ? t('cacheBanner') : t('ttlBanner');
+  return template.replace('{s}', String(meta.remaining));
+}
+
+function buildCacheBanner(uid) {
+  if (state.offline || typeof getCacheMeta !== 'function') return null;
+  const meta = getCacheMeta(uid);
+  if (!meta.valid && !state.fromCache) return null;
+  const banner = el('p', 'hint cache-banner', cacheBannerText(meta));
+  banner.setAttribute('role', 'status');
+  stopCacheCountdown();
+  if (meta.valid && meta.remaining > 0) {
+    cacheCountdownTimer = setInterval(() => {
+      if (!banner.isConnected) {
+        stopCacheCountdown();
+        return;
+      }
+      const next = getCacheMeta(uid);
+      banner.textContent = cacheBannerText(next);
+      if (!next.valid || next.remaining <= 0) stopCacheCountdown();
+    }, 1000);
+  }
+  return banner;
+}
+
 function render() {
   if (!state.last) return;
   const { data, store } = state.last;
   result.textContent = '';
-  if (state.offline) result.append(el('p', 'hint offline-banner', t('offlineBanner') + formatDate(state.offline)));
+  stopCacheCountdown();
+  if (state.offline) {
+    const prefix = state.offlineReason === 'server' ? t('offlineServerBanner') : t('offlineBanner');
+    result.append(el('p', 'hint offline-banner', prefix + formatDate(state.offline)));
+  } else {
+    const cacheBanner = buildCacheBanner(data.uid || state.cacheUid);
+    if (cacheBanner) result.append(cacheBanner);
+  }
   result.append(buildProfile(data, store), buildChips(data), buildActions(data));
   const history = buildHistory();
   if (history) result.append(history);
@@ -213,9 +255,14 @@ async function search(uid) {
   const isCurrent = () => requestId === searchSequence;
   result.replaceChildren(loadingNode(t('loading')));
   state.offline = null;
+  state.offlineReason = null;
+  state.fromCache = false;
+  state.cacheUid = uid;
+  const cachedBefore = typeof getCacheMeta === 'function' ? getCacheMeta(uid) : { valid: false };
   try {
     const [data, store] = await Promise.all([fetchPlayer(uid), loadStore()]);
     if (!isCurrent()) return;
+    state.fromCache = Boolean(cachedBefore.valid);
     state.diff = updateHistory(uid, data.playerInfo);
     await showPlayer(data, store);
     saveOffline(uid, data);
@@ -224,9 +271,12 @@ async function search(uid) {
   } catch (error) {
     if (!isCurrent()) return;
     console.error(error);
-    const saved = error.network ? loadOffline(uid) : null;
+    const serverDown = Number(error.status) >= 500;
+    const saved = (error.network || serverDown) ? loadOffline(uid) : null;
     if (saved && saved.data && saved.data.playerInfo) {
       state.offline = saved.savedAt;
+      state.offlineReason = serverDown && !error.network ? 'server' : 'network';
+      state.fromCache = false;
       state.diff = null;
       await showPlayer(saved.data);
       return;

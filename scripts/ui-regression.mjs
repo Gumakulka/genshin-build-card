@@ -30,6 +30,7 @@ class Node {
   get textContent() { return this._text + this.children.map((child) => child.textContent).join(''); }
   set textContent(value) { this._text = value; this.children.forEach((child) => { child.parentNode = null; }); this.children = []; }
   append(...nodes) { nodes.forEach((node) => { node.remove(); node.parentNode = this; this.children.push(node); }); }
+  replaceChildren(...nodes) { this.textContent = ''; this.append(...nodes); }
   prepend(node) { node.remove(); node.parentNode = this; this.children.unshift(node); }
   remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((node) => node !== this); this.parentNode = null; }
   before(node) { const parent = this.parentNode; node.remove(); const index = parent.children.indexOf(this); node.parentNode = parent; parent.children.splice(index, 0, node); }
@@ -131,4 +132,94 @@ nav.connection.saveData = false;
 hero.hidden = true;
 heroRun('setHeroBanner()');
 test('hidden start screen does not load art', () => assert.equal(heroIcons.children.length, 0));
+
+const showcaseState = { lang: 'pl', last: null, detailBox: new Node('div'), rvStats: ['FIGHT_PROP_CRITICAL', 'FIGHT_PROP_CRITICAL_HURT', 'FIGHT_PROP_ATTACK_PERCENT'] };
+let hoverCapable = true;
+const showcaseCtx = vm.createContext({
+  console,
+  state: showcaseState,
+  window: { matchMedia: (query) => ({ matches: hoverCapable && String(query).includes('hover: hover') }) },
+  document: { documentElement: { dataset: {} } },
+  el: (tag, cls, text) => new Node(tag, cls, text),
+  icon: () => new Node('span', 'ico'),
+  loadSetting: (key, fallback) => fallback,
+  saveSetting() {},
+  IMG_URL: 'https://enka.network/ui/',
+  MAX_ROLLS: { FIGHT_PROP_CRITICAL: 3.9, FIGHT_PROP_ATTACK_PERCENT: 5.8, FIGHT_PROP_ELEMENT_MASTERY: 23 },
+  HUB_PROPS: { AT: 'FIGHT_PROP_ATTACK_PERCENT', EM: 'FIGHT_PROP_ELEMENT_MASTERY', CR: 'FIGHT_PROP_CRITICAL', CD: 'FIGHT_PROP_CRITICAL_HURT', ER: 'FIGHT_PROP_CHARGE_EFFICIENCY', HP: 'FIGHT_PROP_HP_PERCENT' },
+  hubFindBuild: () => ['Support', 'Deepwood Memories', 'HP|HP|HP', 'EM,ER,HP'],
+  formatStat: (prop, value) => String(value),
+  renderDetail() {},
+  menuHome() {},
+  getArtifacts: (items) => items,
+  artifactRv: () => 0,
+  statLine: (stat) => stat,
+  getStatLines: () => [],
+  findWeapon: () => null,
+  getCharacterName: () => 'Nahida',
+  GUIDE_CAPS: [20, 40, 50, 60, 70, 80, 90],
+  GUIDE_LOW_WEAPON_CAPS: [20, 40, 50, 60, 70],
+  codexMarkup: (text) => new Node('span', '', text),
+  loadCodex: async () => null
+});
+vm.runInContext(readFileSync(resolve(root, 'src/js/ui/showcase.js'), 'utf8'), showcaseCtx);
+const showcaseRun = (source) => vm.runInContext(source, showcaseCtx);
+test('CRIT substats keep crit class', () => assert.equal(showcaseRun("showcaseSubClass('FIGHT_PROP_CRITICAL', new Set())"), ' crit'));
+test('relevant EM substat gets useful class', () => assert.equal(showcaseRun("showcaseSubClass('FIGHT_PROP_ELEMENT_MASTERY', new Set(['FIGHT_PROP_ELEMENT_MASTERY']))"), ' useful'));
+test('unrelated substat stays unmarked', () => assert.equal(showcaseRun("showcaseSubClass('FIGHT_PROP_DEFENSE_PERCENT', new Set(['FIGHT_PROP_ELEMENT_MASTERY']))"), ''));
+test('wanted props include RV stats and character build stats', () => {
+  const wanted = showcaseRun("showcaseWantedProps({ NameTextMapHash: 1 }, { loc: { en: { 1: 'Nahida' } } })");
+  assert.equal(wanted.has('FIGHT_PROP_ATTACK_PERCENT'), true);
+  assert.equal(wanted.has('FIGHT_PROP_ELEMENT_MASTERY'), true);
+  assert.equal(wanted.has('FIGHT_PROP_CHARGE_EFFICIENCY'), true);
+});
+test('pip tooltip is explicit in Polish', () => {
+  const box = showcaseRun("showcasePips('FIGHT_PROP_CRITICAL', 7.8)");
+  assert.match(box.title, /Szacunek: około 2 ulepszenia/);
+  assert.match(box.title, /maks\. rzut/);
+});
+showcaseState.lang = 'en';
+test('pip tooltip is explicit in English', () => {
+  const box = showcaseRun("showcasePips('FIGHT_PROP_CRITICAL', 3.9)");
+  assert.match(box.title, /Estimate: about 1 roll/);
+});
+showcaseState.lang = 'pl';
+const refs = { consts: [], talents: [], info: new Node('div', 'sc-info'), pinned: null, previewing: null };
+refs.info.hidden = true;
+showcaseCtx.refs = refs;
+const talent = showcaseRun('showcaseButton("sc-talent", "Talent", { title: "Talent", meta: "Lv. 8", text: "Opis", rows: [] }, refs)');
+refs.talents.push(talent);
+test('desktop hover previews talent info', () => {
+  talent.fire('mouseenter');
+  assert.equal(refs.info.hidden, false);
+  assert.equal(talent.classList.contains('active'), true);
+  assert.equal(refs.pinned, null);
+});
+test('leaving hover hides unpinned preview', () => {
+  talent.fire('mouseleave');
+  assert.equal(refs.info.hidden, true);
+});
+test('click pins the info panel', () => {
+  talent.fire('click');
+  assert.equal(refs.pinned, talent);
+  assert.equal(talent.classList.contains('pinned'), true);
+  assert.equal(refs.info.hidden, false);
+});
+test('second click unpins the info panel', () => {
+  talent.fire('click');
+  assert.equal(refs.pinned, null);
+  assert.equal(refs.info.hidden, true);
+});
+hoverCapable = false;
+const touchConst = showcaseRun('showcaseButton("sc-const", "C1", { title: "C1", meta: "locked", text: "", rows: [] }, refs)');
+refs.consts.push(touchConst);
+test('touch devices ignore hover preview', () => {
+  touchConst.fire('mouseenter');
+  assert.equal(refs.info.hidden, true);
+  touchConst.fire('click');
+  assert.equal(refs.info.hidden, false);
+  touchConst.fire('click');
+  assert.equal(refs.info.hidden, true);
+});
+
 console.log('Passed ' + passed + ' UI logic tests. DOM is simulated; browser layout is not tested.');
