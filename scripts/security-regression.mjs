@@ -132,8 +132,8 @@ globalThis.caches = { default: { match: async () => null, put: async () => {} } 
 const worker = (await import(pathToFileURL(resolve(root, 'worker/index.js')).href)).default;
 const ctx = { waitUntil() {} };
 
-function uidRequest(ip = '203.0.113.10') {
-  return new Request('https://genshin-proxy.example/uid/760720445', {
+function uidRequest(ip = '203.0.113.10', uid = '760720445') {
+  return new Request('https://genshin-proxy.example/uid/' + uid, {
     headers: { Origin: 'https://gumakulka.github.io', 'CF-Connecting-Ip': ip }
   });
 }
@@ -155,7 +155,7 @@ await test('UID proxy rejects oversized Content-Length', async () => {
     status: 200,
     headers: { 'content-type': 'application/json', 'content-length': '2000001' }
   });
-  const response = await worker.fetch(uidRequest('198.51.100.2'), {
+  const response = await worker.fetch(uidRequest('198.51.100.2', '760720446'), {
     RATE_LIMITER: { limit: async () => ({ success: true }) }
   }, ctx);
   assert.equal(response.status, 502);
@@ -168,7 +168,7 @@ await test('UID proxy rejects oversized bodies without Content-Length', async ()
     status: 200,
     headers: { 'content-type': 'application/json' }
   });
-  const response = await worker.fetch(uidRequest('198.51.100.3'), {
+  const response = await worker.fetch(uidRequest('198.51.100.3', '760720447'), {
     RATE_LIMITER: { limit: async () => ({ success: true }) }
   }, ctx);
   assert.equal(response.status, 502);
