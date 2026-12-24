@@ -157,7 +157,7 @@ async function exportCard() {
   }
 }
 
-async function exportCardDraw(data, store, details) {
+async function exportCardDraw(data, store, details, options) {
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
   } catch (error) {
@@ -459,15 +459,45 @@ async function exportCardDraw(data, store, details) {
   ctx.fillText('Genshin Build Card · UID ' + data.uid, 322, 616);
   if (logoImage) ctx.drawImage(logoImage, 900, 586, 28, 28);
 
+  if (options && options.copyOnly) return canvas;
+
   try {
-    canvas.toBlob((blob) => {
+    const filename = 'genshin-card-' + data.uid + '-' + details.avatarId + '.png';
+    canvas.toBlob(async (blob) => {
       if (!blob) {
         alert(t('exportFail'));
         return;
       }
-      downloadExportBlob(blob, 'genshin-card-' + data.uid + '-' + details.avatarId + '.png');
+      if (window.gbcDesktop && typeof window.gbcDesktop.savePng === 'function') {
+        try {
+          const dataUrl = canvas.toDataURL('image/png');
+          const result = await window.gbcDesktop.savePng({ dataUrl, defaultName: filename });
+          if (result && (result.saved || result.canceled)) return;
+        } catch (error) {
+          console.error(error);
+        }
+      }
+      downloadExportBlob(blob, filename);
     }, 'image/png');
   } catch (error) {
     alert(t('exportFail'));
+  }
+  return canvas;
+}
+
+async function copyCard() {
+  if (!window.gbcDesktop || typeof window.gbcDesktop.copyPng !== 'function') return { ok: false, error: 'unavailable' };
+  if (!state.last) return { ok: false, error: 'empty' };
+  const { data, store } = state.last;
+  const details = findDetails(data, state.selectedId);
+  if (!details) return { ok: false, error: 'empty' };
+  try {
+    const canvas = await exportCardDraw(data, store, details, { copyOnly: true });
+    if (!canvas) return { ok: false, error: 'empty' };
+    const dataUrl = canvas.toDataURL('image/png');
+    return await window.gbcDesktop.copyPng({ dataUrl });
+  } catch (error) {
+    console.error(error);
+    return { ok: false, error: 'copy' };
   }
 }
