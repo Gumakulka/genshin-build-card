@@ -267,6 +267,36 @@ body.hub-open {
   border-radius: 999px;
 }
 
+.advice-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.advice-tab {
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.advice-tab.on {
+  color: #111114;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.advice-fit {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 .advice-check {
   margin-top: 10px;
   padding-top: 8px;

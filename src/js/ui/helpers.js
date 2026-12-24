@@ -98,10 +98,13 @@ function statRow(name, value) {
   return row;
 }
 
-function progressRow(name, value, target) {
+function progressRow(name, value, target, suffix) {
+  const unit = suffix === undefined ? '%' : suffix;
+  const shown = unit === '%' ? value.toFixed(1) + '%' : String(Math.round(value));
+  const goal = unit === '%' ? target + '%' : String(target);
   const row = el('div', 'stat-bar');
   const top = el('div', 'stat-row');
-  top.append(el('span', 'stat-name', name), el('span', 'stat-value', value.toFixed(1) + '% / ' + target + '%'));
+  top.append(el('span', 'stat-name', name), el('span', 'stat-value', shown + ' / ' + goal));
 
   const bar = document.createElement('progress');
   bar.max = 100;

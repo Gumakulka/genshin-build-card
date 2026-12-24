@@ -129,6 +129,17 @@ function buildArtifacts(items, store) {
   if (setLines.length) wrapper.append(el('div', 'item-meta', t('sets') + ': ' + setLines.join(', ')));
   wrapper.append(el('div', 'item-meta', t('cv') + ': ' + totals.cv.toFixed(1)));
   wrapper.append(el('div', 'item-meta', t('rv') + ': ' + totals.rv.toFixed(0) + '%'));
+  if (state.last && typeof resolveActiveBuild === 'function') {
+    const details = findDetails(state.last.data, state.selectedId);
+    const character = details ? state.last.store.characters[details.avatarId] : null;
+    const active = character ? resolveActiveBuild(character, state.last.store, details) : null;
+    if (active && active.build) {
+      const sets = buildSetMatch(active.build, items, state.last.store);
+      const line = el('div', 'item-meta ' + (sets.ok ? 'match-ok' : 'match-bad'));
+      line.append(icon(sets.ok ? 'check' : 'x'), document.createTextNode(' ' + (state.lang === 'pl' ? 'Zestaw buildu: ' : 'Build set: ') + sets.label));
+      wrapper.append(line);
+    }
+  }
   wrapper.append(grid);
   return wrapper;
 }
