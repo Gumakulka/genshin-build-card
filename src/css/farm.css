@@ -560,6 +560,10 @@ body.farm-open {
     text-align: center;
     border-radius: 12px;
   }
+
+  .sc-bottom {
+    margin-bottom: 42px;
+  }
 }
 
 @media (max-width: 760px) {

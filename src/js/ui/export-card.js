@@ -334,7 +334,7 @@ async function exportCardDraw(data, store, details) {
   drawFitted(ctx, (data.playerInfo.nickname || '') + ' · ' + data.uid, 36, 608, 250, 12, '600', false);
 
   const midX = 322;
-  const midRight = 548;
+  const midRight = 538;
   const midW = midRight - midX;
   let midY = 52;
   ctx.save();
@@ -392,8 +392,8 @@ async function exportCardDraw(data, store, details) {
   artifacts.forEach((item, index) => {
     const topY = 36 + index * 112;
     const flat = item.flat;
-    const artX = 560;
-    roundRect(ctx, artX, topY, 368, 104, 12);
+    const artX = 556;
+    roundRect(ctx, artX, topY, 372, 104, 12);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
     ctx.fill();
     const isBest = ranked && scores[index] === top;
