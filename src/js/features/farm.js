@@ -1015,10 +1015,19 @@ function farmInt(value, min, max) {
   return Math.round(farmClamp(value, min, max));
 }
 
+const FARM_SAFE_HOSTS = new Set([
+  'genshin-impact-map.appsample.com',
+  'act.hoyolab.com',
+  'genshin-impact.fandom.com'
+]);
+
 function farmSafeUrl(url) {
   try {
     const parsed = new URL(String(url));
-    return parsed.protocol === 'https:' ? parsed.href : '';
+    if (parsed.protocol !== 'https:') return '';
+    if (parsed.username || parsed.password) return '';
+    if (!FARM_SAFE_HOSTS.has(parsed.hostname.toLowerCase())) return '';
+    return parsed.href;
   } catch (error) {
     return '';
   }

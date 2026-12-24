@@ -144,7 +144,10 @@ test('resin ETA uses 8 minutes per original resin', () => {
 test('unsafe URLs are rejected', () => {
   assert.equal(run("farmSafeUrl('javascript:alert(1)')"), '');
   assert.equal(run("farmSafeUrl('http://example.com')"), '');
+  assert.equal(run("farmSafeUrl('https://evil.example/')"), '');
   assert.ok(run("farmSafeUrl('https://genshin-impact-map.appsample.com/')").startsWith('https://'));
+  assert.ok(run("farmSafeUrl('https://act.hoyolab.com/ys/app/interactive-map/index.html')").startsWith('https://act.hoyolab.com/'));
+  assert.ok(run("farmSafeUrl('https://genshin-impact.fandom.com/wiki/Character_Talent_Material')").startsWith('https://genshin-impact.fandom.com/'));
 });
 
 test('pinned ids stay limited to known regions', () => {

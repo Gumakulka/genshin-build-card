@@ -10,7 +10,7 @@ Aplikacja w Electronie, która uruchamia tę samą stronę w osobnym oknie, bez 
 - Worker na Cloudflare dopuszcza adresy `http://127.0.0.1:<port>` i `http://localhost:<port>` na dowolnym porcie, więc zapytania o gracza działają także przy porcie innym niż 5500.
 - Program pamięta rozmiar i położenie okna (plik `window.json` w folderze danych programu) oraz ustawienia pulpitu (`desktop-prefs.json`).
 - Linki zewnętrzne (wiki, pełne mapy) otwierają się w domyślnej przeglądarce tylko wtedy, gdy adres jest `https:` i host jest na liście domen używanych przez aplikację. Panel mapy z prawej strony jest osadzony w ramce wewnątrz okna i przesuwa resztę interfejsu.
-- Okno działa z `contextIsolation`, bez `nodeIntegration` i w sandboxie. Strona dostaje wyłącznie zamrożone API `window.gbcDesktop`. Każde IPC sprawdza origin `http://127.0.0.1:<port>` i argumenty.
+- Okno działa z `contextIsolation`, bez `nodeIntegration` i w sandboxie. Strona dostaje wyłącznie zamrożone API `window.gbcDesktop`. Każde IPC sprawdza origin `http://127.0.0.1:<port>`, ramkę główną okna i argumenty. Foldery obserwowane ustawia wyłącznie natywny wybór folderu.
 
 ## Funkcje pulpitu
 
@@ -20,7 +20,7 @@ Przycisk **Pulpit** na górnym pasku otwiera panel **Pulpit / Live** (PL/EN):
 - **Skrót globalny** `Ctrl+Shift+G` pokazuje albo ukrywa okno. Jeśli skrót jest już zajęty przez inny program, aplikacja go pomija.
 - **Minimalizuj do zasobnika przy zamknięciu** jest domyślnie wyłączone, więc zwykłe zamknięcie działa jak dotychczas.
 - **Auto-odświeżanie UID** czeka na wygaśnięcie TTL z Enka i działa tylko przy widocznym oknie oraz połączeniu z siecią.
-- **Folder GOOD JSON** obserwuje eksporty Inventory Kamera / Artiscan. Aplikacja sprawdza rozmiar (maks. 10 MB) i schemat GOOD v1/v2/v3, potem pokazuje krótkie podsumowanie. Można też wczytać jeden plik ręcznie.
+- **Folder GOOD JSON** obserwuje eksporty Inventory Kamera / Artiscan. Aplikacja sprawdza rozmiar (maks. 4 MB na plik, 20 MB na skan folderu), pomija dowiązania symboliczne i schemat GOOD v1/v2/v3, potem pokazuje krótkie podsumowanie. Można też wczytać jeden plik ręcznie.
 - **Folder zrzutów ekranu** zgłasza nowe pliki `.png` / `.jpg` / `.jpeg`.
 - Diagnostyka pokazuje wersję, Electron, platformę i lokalny port.
 

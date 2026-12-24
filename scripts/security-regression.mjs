@@ -76,6 +76,30 @@ await test('every used Lucide icon is self-hosted', () => {
   used.forEach((name) => assert.equal(existsSync(resolve(root, 'src/icons', name + '.svg')), true, 'missing icon ' + name));
 });
 
+await test('farmSafeUrl allows only listed farming https hosts', () => {
+  const context = vm.createContext({
+    console,
+    Date,
+    URL,
+    state: { lang: 'en', last: null },
+    loadSetting: (_key, fallback) => fallback,
+    saveSetting() {},
+    loadJsonSetting: (_key, fallback) => fallback,
+    saveJsonSetting() {}
+  });
+  vm.runInContext(read('src/js/features/farm.js'), context);
+  const farmSafeUrl = (url) => vm.runInContext('farmSafeUrl(' + JSON.stringify(url) + ')', context);
+  assert.equal(farmSafeUrl('https://genshin-impact-map.appsample.com/').startsWith('https://genshin-impact-map.appsample.com/'), true);
+  assert.equal(farmSafeUrl('https://act.hoyolab.com/ys/app/interactive-map/index.html').startsWith('https://act.hoyolab.com/'), true);
+  assert.equal(farmSafeUrl('https://genshin-impact.fandom.com/wiki/Character_Talent_Material').startsWith('https://genshin-impact.fandom.com/'), true);
+  assert.equal(farmSafeUrl('https://genshin-impact.fandom.com/wiki/Weapon_Ascension_Material').startsWith('https://genshin-impact.fandom.com/'), true);
+  assert.equal(farmSafeUrl('https://evil.example/'), '');
+  assert.equal(farmSafeUrl('https://genshin-impact-map.appsample.com.evil.example/'), '');
+  assert.equal(farmSafeUrl('http://genshin-impact-map.appsample.com/'), '');
+  assert.equal(farmSafeUrl('javascript:alert(1)'), '');
+  assert.equal(farmSafeUrl('https://user:pass@act.hoyolab.com/'), '');
+});
+
 await test('safeExternal allows only listed https hosts', () => {
   assert.equal(safeExternal('https://github.com/Gumakulka/genshin-build-card'), 'https://github.com/Gumakulka/genshin-build-card');
   assert.equal(safeExternal('https://genshin-impact-map.appsample.com/'), 'https://genshin-impact-map.appsample.com/');

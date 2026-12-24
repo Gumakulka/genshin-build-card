@@ -194,7 +194,9 @@ function applyCompactMode(enabled) {
 }
 
 function persistPrefs(next) {
-  prefs = savePrefs(userDataPath(), next);
+  const saved = savePrefs(userDataPath(), next);
+  if (!saved || saved.ok === false) return { ok: false, error: 'save_failed' };
+  prefs = saved;
   applyShortcut();
   if (watchers) {
     watchers.setGoodDir(prefs.goodWatchDir);
@@ -243,13 +245,15 @@ async function selectWatchFolder(kind) {
   const dir = result.filePaths[0];
   if (!isSafeWatchDir(dir)) return { canceled: false, error: 'invalid' };
   const key = kind === 'good' ? 'goodWatchDir' : 'screenshotWatchDir';
-  persistPrefs({ ...prefs, [key]: dir });
+  const persisted = persistPrefs({ ...prefs, [key]: dir });
+  if (!persisted || persisted.ok === false) return { canceled: false, error: 'save_failed' };
   return { canceled: false, dir, state: watchers.getState() };
 }
 
 function clearWatchFolder(kind) {
   const key = kind === 'good' ? 'goodWatchDir' : 'screenshotWatchDir';
-  persistPrefs({ ...prefs, [key]: null });
+  const persisted = persistPrefs({ ...prefs, [key]: null });
+  if (!persisted || persisted.ok === false) return { ok: false, error: 'save_failed' };
   return { ok: true, state: watchers.getState() };
 }
 
