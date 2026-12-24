@@ -26,7 +26,7 @@ jobs:
       - name: Check sources
         run: npm run check
 
-      - name: Build exe
+      - name: Build Windows installer and portable exe
         run: npm run dist
 
       - name: Upload artifact

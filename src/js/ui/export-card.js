@@ -54,11 +54,11 @@ function drawCardArtifacts(ctx, artifacts, images, store, colors) {
   });
 }
 
-async function exportCard() {
-  if (!state.last) return;
+async function renderCardCanvas() {
+  if (!state.last) return null;
   const { data, store } = state.last;
   const details = findDetails(data, state.selectedId);
-  if (!details) return;
+  if (!details) return null;
 
   const character = store.characters[details.avatarId];
   const items = details.equipList || [];
@@ -132,15 +132,50 @@ async function exportCard() {
   ctx.fillText('Genshin Build Card · UID ' + data.uid + ' · ' + t('author'), 50, 600);
   if (logoImage) ctx.drawImage(logoImage, 885, 572, 44, 44);
 
-  canvas.toBlob((blob) => {
+  return { canvas, data, details };
+}
+
+function downloadCardBlob(blob, filename) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+}
+
+async function exportCard() {
+  const rendered = await renderCardCanvas();
+  if (!rendered) return;
+  const { canvas, data, details } = rendered;
+  const filename = 'genshin-card-' + data.uid + '-' + details.avatarId + '.png';
+
+  canvas.toBlob(async (blob) => {
     if (!blob) {
       alert(t('exportFail'));
       return;
     }
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'genshin-card-' + data.uid + '-' + details.avatarId + '.png';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+    if (window.gbcDesktop && typeof window.gbcDesktop.savePng === 'function') {
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        const result = await window.gbcDesktop.savePng({ dataUrl, defaultName: filename });
+        if (result && (result.saved || result.canceled)) return;
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    downloadCardBlob(blob, filename);
   }, 'image/png');
+}
+
+async function copyCard() {
+  if (!window.gbcDesktop || typeof window.gbcDesktop.copyPng !== 'function') return { ok: false, error: 'unavailable' };
+  const rendered = await renderCardCanvas();
+  if (!rendered) return { ok: false, error: 'empty' };
+  try {
+    const dataUrl = rendered.canvas.toDataURL('image/png');
+    return await window.gbcDesktop.copyPng({ dataUrl });
+  } catch (error) {
+    console.error(error);
+    return { ok: false, error: 'copy' };
+  }
 }

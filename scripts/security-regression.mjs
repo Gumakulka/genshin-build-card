@@ -102,13 +102,20 @@ await test('Host header must match 127.0.0.1 and the actual port', () => {
 
 await test('Electron main uses shared validators and security headers', () => {
   const main = read('desktop/main.js');
+  const server = read('desktop/server.js');
   assert.equal(main.includes('safeExternal(target)'), true);
-  assert.equal(main.includes('isAllowedHost(req.headers.host, actualPort)'), true);
-  assert.equal(main.includes("PAGE_CSP + \"; frame-ancestors 'none'\""), true);
-  assert.equal(main.includes("'Referrer-Policy': 'no-referrer'"), true);
-  assert.equal(main.includes('.svg'), true);
-  assert.equal(main.includes('.woff2'), true);
+  assert.equal(server.includes('isAllowedHost(req.headers.host, actualPort)'), true);
+  assert.equal(server.includes("PAGE_CSP + \"; frame-ancestors 'none'\""), true);
+  assert.equal(server.includes("'Referrer-Policy': 'no-referrer'"), true);
+  assert.equal(server.includes('.svg'), true);
+  assert.equal(server.includes('.woff2'), true);
   assert.equal(/openExternal\(target\)/.test(main), false);
+  assert.equal(main.includes('setPermissionRequestHandler'), true);
+  assert.equal(main.includes('callback(false)'), true);
+  assert.equal(main.includes('setPermissionCheckHandler(() => false)'), true);
+  assert.equal(main.includes('contextIsolation: true'), true);
+  assert.equal(main.includes('nodeIntegration: false'), true);
+  assert.equal(main.includes('sandbox: true'), true);
 });
 
 await test('wrangler.toml declares RATE_LIMITER', () => {

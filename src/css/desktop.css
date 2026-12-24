@@ -1,0 +1,163 @@
+/* Panel pulpitu i tryb kompaktowy. Style są nieszkodliwe w przeglądarce, bo elementy dodaje tylko Electron. */
+.desktop-launch {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.desktop-launch:hover,
+.desktop-launch:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.desktop-panel {
+  position: fixed;
+  top: 58px;
+  right: 12px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4);
+}
+
+.desktop-panel[hidden] {
+  display: none !important;
+}
+
+.desktop-panel h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.desktop-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.desktop-section:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.desktop-section h3 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.desktop-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.desktop-toggle input {
+  width: 16px;
+  height: 16px;
+}
+
+.desktop-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.desktop-row .action-button {
+  font-size: 13px;
+}
+
+.desktop-meta,
+.desktop-note,
+.desktop-summary {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.desktop-warning {
+  margin: 0;
+  font-size: 12px;
+  color: #e8c872;
+}
+
+.desktop-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 80;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+}
+
+body.desktop-compact .side,
+body.desktop-compact .hero-logo,
+body.desktop-compact .map-launcher {
+  display: none;
+}
+
+body.desktop-compact .topbar {
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+body.desktop-compact .brand-text {
+  display: none;
+}
+
+body.desktop-compact .controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+body.desktop-compact .desktop-launch,
+body.desktop-compact .controls button {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+body.desktop-compact main {
+  margin-top: 16px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+body.desktop-compact .desktop-panel {
+  top: 52px;
+  right: 8px;
+  left: 8px;
+  width: auto;
+  max-height: calc(100vh - 64px);
+}
+
+@media (max-width: 760px) {
+  .desktop-panel {
+    top: 54px;
+  }
+}

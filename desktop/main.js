@@ -1,125 +1,288 @@
-const { app, BrowserWindow, Menu, shell, session } = require('electron');
-const http = require('http');
+const { app, BrowserWindow, Menu, shell, session, dialog, globalShortcut } = require('electron');
 const fs = require('fs');
 const path = require('path');
-const { PAGE_CSP, safeExternal, isAllowedHost } = require('./security');
+const { safeExternal } = require('./security');
+const { startLocalServer, PREFERRED_PORT } = require('./server');
+const { loadPrefs, savePrefs, sanitizePrefs, registerIpc } = require('./ipc');
+const { createWatchers, isSafeWatchDir } = require('./watcher');
+const { createTray } = require('./tray');
 
 const ROOT = path.join(__dirname, '..');
 const ASSETS = app.isPackaged ? path.join(process.resourcesPath, 'assets') : path.join(ROOT, 'build');
-const PREFERRED_PORT = 5500;
 const HOSTED_URL = 'https://gumakulka.github.io/genshin-build-card/';
-const ASSET_FILES = new Set(['logo.jpg', 'favicon.png']);
-const TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2'
-};
-const BASE_HEADERS = {
-  'Cache-Control': 'no-store',
-  'X-Content-Type-Options': 'nosniff',
-  'Content-Security-Policy': PAGE_CSP + "; frame-ancestors 'none'",
-  'Referrer-Policy': 'no-referrer'
-};
 const HIDE_SCROLLBAR_CSS = 'html { scrollbar-width: none; } ::-webkit-scrollbar { display: none; }';
 const BACKGROUND_COLOR = '#0b0b0f';
 const SHOW_FALLBACK_MS = 4000;
 const MAX_CRASH_RELOADS = 3;
+const DEFAULT_SIZE = { width: 1200, height: 850 };
+const COMPACT_SIZE = { width: 440, height: 760 };
+const SHORTCUT = 'CommandOrControl+Shift+G';
 
-function resolveFile(name) {
-  if (name.includes('..') || name.includes('\\')) return null;
-  if (name === 'index.html') return path.join(ROOT, 'index.html');
-  if (name.startsWith('src/') && TYPES[path.extname(name)]) return path.join(ROOT, name);
-  if (name.startsWith('build/') && ASSET_FILES.has(name.slice(6))) return path.join(ASSETS, name.slice(6));
-  return null;
-}
+let mainWindow = null;
+let trayApi = null;
+let watchers = null;
+let prefs = null;
+let localServer = null;
+let serverPort = 0;
+let fallbackPortWarning = false;
+let alwaysOnTop = false;
+let compactMode = false;
+let shortcutRegistered = false;
+let quitting = false;
+let normalBounds = null;
+let ignoreBoundsCapture = false;
 
-function send(res, status, type, body) {
-  res.writeHead(status, { ...BASE_HEADERS, 'Content-Type': type });
-  res.end(body);
-}
-
-function listen(server, port, assignPort) {
-  return new Promise((resolve, reject) => {
-    const onError = (error) => {
-      server.removeListener('listening', onListening);
-      reject(error);
-    };
-    const onListening = () => {
-      server.removeListener('error', onError);
-      const actual = server.address().port;
-      if (assignPort) assignPort(actual);
-      resolve(actual);
-    };
-    server.once('error', onError);
-    server.once('listening', onListening);
-    server.listen(port, '127.0.0.1');
-  });
-}
-
-async function startServer() {
-  let actualPort = 0;
-  const server = http.createServer((req, res) => {
-    if (!isAllowedHost(req.headers.host, actualPort)) {
-      send(res, 403, 'text/plain; charset=utf-8', 'Forbidden');
-      return;
-    }
-    let name;
-    try {
-      const requested = new URL(req.url, 'http://127.0.0.1').pathname;
-      name = decodeURIComponent(requested).replace(/^\/+/, '') || 'index.html';
-    } catch (error) {
-      send(res, 400, 'text/plain; charset=utf-8', 'Bad request');
-      return;
-    }
-    const file = resolveFile(name);
-    if (!file) {
-      send(res, 404, 'text/plain; charset=utf-8', 'Not found');
-      return;
-    }
-    fs.readFile(file, (error, data) => {
-      if (error) {
-        send(res, 404, 'text/plain; charset=utf-8', 'Not found');
-        return;
-      }
-      send(res, 200, TYPES[path.extname(file)] || 'application/octet-stream', data);
-    });
-  });
-  // Stały port zachowuje ten sam origin (localStorage); gdy zajęty, bierzemy wolny port systemowy.
-  for (const port of [PREFERRED_PORT, 0]) {
-    try {
-      actualPort = await listen(server, port, (actual) => { actualPort = actual; });
-      return 'http://127.0.0.1:' + actualPort + '/';
-    } catch (error) {
-      console.error(error);
-    }
-  }
-  return null;
+function userDataPath() {
+  return app.getPath('userData');
 }
 
 function boundsFile() {
-  return path.join(app.getPath('userData'), 'window.json');
+  return path.join(userDataPath(), 'window.json');
+}
+
+function readWindowState() {
+  try {
+    const saved = JSON.parse(fs.readFileSync(boundsFile(), 'utf8'));
+    return saved && typeof saved === 'object' ? saved : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function writeWindowState(patch) {
+  try {
+    const current = readWindowState();
+    fs.writeFileSync(boundsFile(), JSON.stringify({ ...current, ...patch }));
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 function loadSize() {
-  try {
-    const saved = JSON.parse(fs.readFileSync(boundsFile(), 'utf8'));
-    if (saved.width >= 480 && saved.height >= 600) return { width: saved.width, height: saved.height };
-  } catch (error) {
-    return { width: 1200, height: 850 };
+  const saved = readWindowState();
+  const width = Number(saved.width);
+  const height = Number(saved.height);
+  const size = {
+    width: width >= 480 ? width : DEFAULT_SIZE.width,
+    height: height >= 600 ? height : DEFAULT_SIZE.height
+  };
+  if (Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+    size.x = saved.x;
+    size.y = saved.y;
   }
-  return { width: 1200, height: 850 };
+  return size;
+}
+
+function currentContentBounds(win) {
+  return win.getContentBounds();
+}
+
+function applyContentBounds(win, bounds) {
+  const next = {
+    width: bounds.width,
+    height: bounds.height
+  };
+  if (Number.isFinite(bounds.x) && Number.isFinite(bounds.y)) {
+    next.x = bounds.x;
+    next.y = bounds.y;
+  }
+  win.setContentBounds(next);
+}
+
+function rememberNormalBounds(win) {
+  if (!win || win.isDestroyed() || compactMode || ignoreBoundsCapture) return;
+  normalBounds = currentContentBounds(win);
+  writeWindowState({
+    width: normalBounds.width,
+    height: normalBounds.height,
+    x: normalBounds.x,
+    y: normalBounds.y
+  });
 }
 
 function saveSize(win) {
+  if (!win || win.isDestroyed()) return;
   try {
-    const { width, height } = win.getNormalBounds();
-    fs.writeFileSync(boundsFile(), JSON.stringify({ width, height }));
+    const bounds = compactMode && normalBounds ? normalBounds : (normalBounds || currentContentBounds(win));
+    writeWindowState({
+      width: bounds.width,
+      height: bounds.height,
+      x: bounds.x,
+      y: bounds.y,
+      alwaysOnTop,
+      compactMode,
+      compactBounds: compactMode ? win.getBounds() : readWindowState().compactBounds
+    });
   } catch (error) {
     console.error(error);
+  }
+}
+
+function iconPath() {
+  const packaged = path.join(ASSETS, 'favicon.png');
+  if (fs.existsSync(packaged)) return packaged;
+  return path.join(ROOT, 'build', 'favicon.png');
+}
+
+function sendToRenderer(channel, payload) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.webContents.send(channel, payload);
+}
+
+function emitDesktopAction(action) {
+  sendToRenderer('gbc:desktop-action', action);
+}
+
+function showWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  refreshTray();
+}
+
+function hideWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.hide();
+  refreshTray();
+}
+
+function toggleWindowVisibility() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isVisible() && mainWindow.isFocused()) hideWindow();
+  else showWindow();
+}
+
+function applyAlwaysOnTop(enabled) {
+  alwaysOnTop = Boolean(enabled);
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setAlwaysOnTop(alwaysOnTop);
+  writeWindowState({ alwaysOnTop });
+  refreshTray();
+  return { ok: true, alwaysOnTop };
+}
+
+function applyCompactMode(enabled) {
+  compactMode = Boolean(enabled);
+  const win = mainWindow;
+  if (win && !win.isDestroyed()) {
+    if (compactMode) {
+      if (!normalBounds) {
+        normalBounds = currentContentBounds(win);
+        writeWindowState(normalBounds);
+      }
+      ignoreBoundsCapture = true;
+      win.setMinimumSize(360, 520);
+      const origin = normalBounds || currentContentBounds(win);
+      applyContentBounds(win, { x: origin.x, y: origin.y, width: COMPACT_SIZE.width, height: COMPACT_SIZE.height });
+      setTimeout(() => { ignoreBoundsCapture = false; }, 250);
+    } else {
+      const saved = normalBounds || readWindowState();
+      ignoreBoundsCapture = true;
+      win.setMinimumSize(480, 600);
+      applyContentBounds(win, {
+        x: saved.x,
+        y: saved.y,
+        width: Number(saved.width) >= 480 ? Number(saved.width) : DEFAULT_SIZE.width,
+        height: Number(saved.height) >= 600 ? Number(saved.height) : DEFAULT_SIZE.height
+      });
+      setTimeout(() => { ignoreBoundsCapture = false; }, 250);
+    }
+  }
+  writeWindowState({ compactMode });
+  refreshTray();
+  return { ok: true, compactMode };
+}
+
+function persistPrefs(next) {
+  prefs = savePrefs(userDataPath(), next);
+  applyShortcut();
+  if (watchers) {
+    watchers.setGoodDir(prefs.goodWatchDir);
+    watchers.setScreenshotDir(prefs.screenshotWatchDir);
+  }
+  return prefs;
+}
+
+function applyShortcut() {
+  if (shortcutRegistered) {
+    globalShortcut.unregister(SHORTCUT);
+    shortcutRegistered = false;
+  }
+  if (!prefs || !prefs.globalShortcut) return;
+  try {
+    shortcutRegistered = globalShortcut.register(SHORTCUT, () => toggleWindowVisibility());
+  } catch (error) {
+    shortcutRegistered = false;
+    console.error(error);
+  }
+}
+
+function refreshTray() {
+  if (trayApi) trayApi.rebuild();
+}
+
+function getInfo() {
+  return {
+    version: app.getVersion(),
+    platform: process.platform,
+    electron: process.versions.electron,
+    port: serverPort || null,
+    fallbackPortWarning,
+    alwaysOnTop,
+    compactMode,
+    prefs: { ...prefs }
+  };
+}
+
+async function selectWatchFolder(kind) {
+  const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+  const result = await dialog.showOpenDialog(win, {
+    properties: ['openDirectory']
+  });
+  if (result.canceled || !result.filePaths[0]) return { canceled: true };
+  const dir = result.filePaths[0];
+  if (!isSafeWatchDir(dir)) return { canceled: false, error: 'invalid' };
+  const key = kind === 'good' ? 'goodWatchDir' : 'screenshotWatchDir';
+  persistPrefs({ ...prefs, [key]: dir });
+  return { canceled: false, dir, state: watchers.getState() };
+}
+
+function clearWatchFolder(kind) {
+  const key = kind === 'good' ? 'goodWatchDir' : 'screenshotWatchDir';
+  persistPrefs({ ...prefs, [key]: null });
+  return { ok: true, state: watchers.getState() };
+}
+
+async function pickGoodFile() {
+  const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+  const result = await dialog.showOpenDialog(win, {
+    properties: ['openFile'],
+    filters: [{ name: 'GOOD JSON', extensions: ['json'] }]
+  });
+  if (result.canceled || !result.filePaths[0]) return { canceled: true };
+  const parsed = watchers.inspectGoodFile(result.filePaths[0]);
+  if (!parsed.ok) return { canceled: false, error: parsed.error, filename: parsed.filename };
+  return { canceled: false, summary: parsed.summary };
+}
+
+function handleTrayAction(action, checked) {
+  if (action === 'show-window') showWindow();
+  else if (action === 'hide-window') hideWindow();
+  else if (action === 'toggle-always-on-top') {
+    applyAlwaysOnTop(typeof checked === 'boolean' ? checked : !alwaysOnTop);
+    emitDesktopAction('toggle-always-on-top');
+  } else if (action === 'toggle-compact') {
+    applyCompactMode(typeof checked === 'boolean' ? checked : !compactMode);
+    emitDesktopAction('toggle-compact');
+  } else if (action === 'refresh-uid') {
+    showWindow();
+    emitDesktopAction('refresh-uid');
+  } else if (action === 'open-desktop-panel') {
+    showWindow();
+    emitDesktopAction('open-desktop-panel');
+  } else if (action === 'quit') {
+    quitting = true;
+    app.quit();
   }
 }
 
@@ -128,23 +291,27 @@ function createWindow(url) {
   const win = new BrowserWindow({
     width: size.width,
     height: size.height,
+    x: size.x,
+    y: size.y,
     minWidth: 480,
     minHeight: 600,
+    useContentSize: true,
     show: false,
     backgroundColor: BACKGROUND_COLOR,
     autoHideMenuBar: true,
     title: 'Genshin Build Card',
+    icon: iconPath(),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      preload: path.join(__dirname, 'preload.js')
     }
   });
 
   const origin = new URL(url).origin;
   let crashReloads = 0;
 
-  // Okno pokazujemy dopiero po pierwszym wyrenderowaniu (bez białego błysku); zapas na wypadek błędu.
   const showTimer = setTimeout(() => {
     if (!win.isDestroyed() && !win.isVisible()) win.show();
   }, SHOW_FALLBACK_MS);
@@ -153,8 +320,19 @@ function createWindow(url) {
     if (!win.isDestroyed()) win.show();
   });
 
-  win.on('close', () => saveSize(win));
+  win.on('resize', () => rememberNormalBounds(win));
+  win.on('move', () => rememberNormalBounds(win));
+  win.on('close', (event) => {
+    saveSize(win);
+    if (!quitting && prefs && prefs.minimizeToTray) {
+      event.preventDefault();
+      win.hide();
+      refreshTray();
+    }
+  });
   win.on('closed', () => clearTimeout(showTimer));
+  win.on('show', refreshTray);
+  win.on('hide', refreshTray);
 
   win.webContents.on('did-finish-load', () => {
     win.webContents.insertCSS(HIDE_SCROLLBAR_CSS).catch((error) => console.error(error));
@@ -193,29 +371,96 @@ function createWindow(url) {
   return win;
 }
 
-let mainWindow = null;
-
-// Jedna kopia programu naraz: druga próba uruchomienia tylko przywraca istniejące okno.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
+    showWindow();
   });
 
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
-    // Program niczego nie potrzebuje od systemu (kamera, lokalizacja, powiadomienia), a w oknie działa mapa z cudzej strony,
-    // więc wszystkie prośby o uprawnienia są odrzucane.
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => callback(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
-    const localUrl = await startServer();
-    mainWindow = createWindow(localUrl || HOSTED_URL);
+
+    prefs = loadPrefs(userDataPath());
+    const savedWindow = readWindowState();
+    alwaysOnTop = Boolean(savedWindow.alwaysOnTop);
+    compactMode = Boolean(savedWindow.compactMode);
+    if (Number(savedWindow.width) >= 480 && Number(savedWindow.height) >= 600) {
+      normalBounds = {
+        width: Number(savedWindow.width),
+        height: Number(savedWindow.height),
+        x: savedWindow.x,
+        y: savedWindow.y
+      };
+    }
+
+    watchers = createWatchers({
+      onEvent: (payload) => sendToRenderer('gbc:watch-event', payload)
+    });
+    watchers.setGoodDir(prefs.goodWatchDir);
+    watchers.setScreenshotDir(prefs.screenshotWatchDir);
+
+    const started = await startLocalServer({
+      root: ROOT,
+      assets: ASSETS,
+      preferredPort: PREFERRED_PORT,
+      logError: (error) => console.error(error)
+    });
+    localServer = started;
+    serverPort = started ? started.port : 0;
+    fallbackPortWarning = Boolean(started && started.fallbackPortWarning);
+
+    registerIpc({
+      getPort: () => serverPort,
+      getWindow: () => mainWindow,
+      getInfo,
+      getPrefs: () => ({ ...prefs }),
+      setPrefs: (patch) => persistPrefs(sanitizePrefs(patch, prefs)),
+      setAlwaysOnTop: applyAlwaysOnTop,
+      setCompactMode: applyCompactMode,
+      selectWatchFolder,
+      clearWatchFolder,
+      getWatchState: () => watchers.getState(),
+      scanGoodFolder: () => watchers.scanGood(),
+      pickGoodFile
+    });
+
+    mainWindow = createWindow(started ? started.url : HOSTED_URL);
+    if (alwaysOnTop) mainWindow.setAlwaysOnTop(true);
+    if (compactMode) applyCompactMode(true);
+
+    trayApi = createTray({
+      iconPath: iconPath(),
+      getState: () => ({
+        visible: Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()),
+        alwaysOnTop,
+        compactMode
+      }),
+      onAction: handleTrayAction
+    });
+
+    applyShortcut();
+  });
+
+  app.on('before-quit', () => {
+    quitting = true;
+  });
+
+  app.on('will-quit', () => {
+    if (shortcutRegistered) {
+      globalShortcut.unregister(SHORTCUT);
+      shortcutRegistered = false;
+    }
+    globalShortcut.unregisterAll();
+    if (watchers) watchers.stopAll();
+    if (trayApi) trayApi.destroy();
+    if (localServer && localServer.server) localServer.server.close();
   });
 
   app.on('window-all-closed', () => {
+    if (prefs && prefs.minimizeToTray && !quitting) return;
     app.quit();
   });
 }
