@@ -144,16 +144,25 @@ function catalogueBuilds(character, store, details) {
   return entry && Array.isArray(entry.builds) ? entry.builds : [];
 }
 
+function hubCompatBuild(build) {
+  if (!build) return null;
+  const compat = hubLegacyFromBuild(build);
+  Object.keys(build).forEach((key) => {
+    compat[key] = build[key];
+  });
+  return compat;
+}
+
 function hubFindBuild(character, store, details) {
   const builds = catalogueBuilds(character, store, details);
-  if (builds.length) return builds[0];
+  if (builds.length) return hubCompatBuild(builds[0]);
   const name = hubEnglishName(character, store);
   if (!name) return null;
   const key = Object.keys(HUB_BUILDS).find((candidate) => name === candidate || name.endsWith(' ' + candidate) || name.startsWith(candidate + ' '));
   if (!key) return null;
   const legacy = HUB_BUILDS[key];
   const [sands, goblet, circlet] = String(legacy[2] || '').split('|');
-  return {
+  return hubCompatBuild({
     id: 'legacy',
     role: legacy[0],
     category: legacy[0],
@@ -163,7 +172,7 @@ function hubFindBuild(character, store, details) {
     goblet: (goblet || '').split('/').filter(Boolean),
     circlet: (circlet || '').split('/').filter(Boolean),
     substats: String(legacy[3] || '').split(',').filter(Boolean)
-  };
+  });
 }
 
 function hubTokenMatches(token, propId) {

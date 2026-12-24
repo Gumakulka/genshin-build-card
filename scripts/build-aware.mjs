@@ -132,6 +132,14 @@ test('traveler lookup uses skillDepotId', () => {
   const entry = run('catalogueEntryFor(10000005, 504, "Traveler")');
   assert.equal(entry.element, 'anemo');
 });
+test('hubFindBuild stays compatible with the showcase tuple reader', () => {
+  ctx.character = { NameTextMapHash: 1 };
+  ctx.store = { loc: { en: { 1: 'Nahida' } }, characters: {} };
+  const build = run('hubFindBuild(character, store)');
+  assert.equal(typeof build[3], 'string');
+  assert.match(build[3], /EM/);
+  assert.equal(build.category, 'Sub-DPS');
+});
 
 console.log('Passed ' + passed + ' build-aware tests.');
 void furina;
