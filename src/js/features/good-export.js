@@ -302,13 +302,19 @@ function goodShowcaseList(data) {
   return [];
 }
 
+function goodResolveCharacter(store, details) {
+  if (!store || !details) return null;
+  if (typeof resolveCharacter === 'function') return resolveCharacter(store, details.avatarId, details.skillDepotId);
+  return store.characters ? store.characters[details.avatarId] || store.characters[String(details.avatarId)] || null : null;
+}
+
 function goodBuildExport(data, store) {
   const characters = [];
   const weapons = [];
   const artifacts = [];
   goodShowcaseList(data).forEach((details) => {
     if (!details || details.avatarId === undefined) return;
-    const character = store && store.characters ? store.characters[details.avatarId] : null;
+    const character = goodResolveCharacter(store, details);
     const key = goodCharacterKey(character, store, details);
     if (!key) return;
     const level = goodPropVal(details, '4001', 1);

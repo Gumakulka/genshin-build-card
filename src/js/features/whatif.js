@@ -287,7 +287,9 @@ function whatifShowcase() {
   const data = state.last.data;
   const store = state.last.store;
   return (data.avatarInfoList || []).map((details) => {
-    const character = store.characters[details.avatarId];
+    const character = typeof resolveCharacter === 'function'
+      ? resolveCharacter(store, details.avatarId, details.skillDepotId)
+      : (store.characters[details.avatarId] || store.characters[String(details.avatarId)]);
     return {
       avatarId: details.avatarId,
       details,

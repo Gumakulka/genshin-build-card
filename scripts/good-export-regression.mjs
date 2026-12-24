@@ -240,6 +240,29 @@ test('empty showcase exports empty GOOD lists', () => {
   assert.equal(payload.artifacts.length, 0);
 });
 
+test('Traveler Hydro key uses the resolved skill depot variant', () => {
+  ctx.resolveCharacter = (store, avatarId, skillDepotId) => {
+    if (store.characterVariants && store.characterVariants[String(avatarId) + '-' + skillDepotId]) {
+      return store.characterVariants[String(avatarId) + '-' + skillDepotId];
+    }
+    return store.characters[avatarId];
+  };
+  store.characterVariants = {
+    '10000005-503': {
+      NameTextMapHash: 12,
+      SideIconName: 'UI_AvatarIcon_Side_PlayerBoy',
+      Element: 'Water',
+      SkillOrder: [501, 502, 503],
+      ProudMap: { 501: 11, 502: 12, 503: 13 }
+    }
+  };
+  ctx.traveler = traveler;
+  const payload = run('goodBuildExport({ avatarInfoList: [traveler] }, store)');
+  assert.equal(payload.characters[0].key, 'TravelerHydro');
+  delete ctx.resolveCharacter;
+  delete store.characterVariants;
+});
+
 test('download filename includes the UID', () => {
   assert.equal(run("goodDownloadName({ uid: '760720445' })"), 'genshin-good-760720445.json');
 });
