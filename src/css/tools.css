@@ -37,7 +37,7 @@
   margin: 4px 0;
   font-family: var(--font-display);
   font-size: 2.4rem;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tool-controls {
@@ -79,4 +79,59 @@
 .plan-item .item-meta {
   flex: 1 0 100%;
   margin-left: 24px;
+}
+
+.good-preview {
+  margin: 0;
+  padding: 12px;
+  max-height: 280px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.whatif-results {
+  display: grid;
+  gap: 14px;
+}
+
+.whatif-roll {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 14px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.whatif-roll:last-of-type {
+  border-bottom: 0;
+}
+
+.whatif-best {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.whatif-launch .action-button,
+.actions .good-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.whatif-launch .action-button {
+  margin-top: 8px;
+}
+
+.tool .action-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }

@@ -131,17 +131,27 @@ async function fetchPlayerNetwork(uid) {
       error.network = true;
       throw error;
     }
-    if (!response.ok) {
-      const failure = new Error(t('errors')[response.status] || t('generic') + response.status);
-      failure.status = response.status;
-      throw failure;
-    }
-    let data;
+    let data = null;
     try {
       data = await response.json();
     } catch (error) {
+      if (!response.ok) {
+        const failure = new Error(t('errors')[response.status] || t('generic') + response.status);
+        failure.status = response.status;
+        throw failure;
+      }
       const failure = new Error(t('generic') + 'JSON');
       failure.network = true;
+      throw failure;
+    }
+    if (!response.ok) {
+      const code = data && typeof data === 'object' ? data.code : '';
+      let message = t('errors')[response.status] || t('generic') + response.status;
+      if (response.status === 404 && code === 'profile_unavailable') message = t('profileUnavailableError');
+      if (response.status === 504 || code === 'upstream_timeout') message = t('errors')[504] || t('upstreamTimeout');
+      const failure = new Error(message);
+      failure.status = response.status;
+      failure.code = code;
       throw failure;
     }
     if (!hasPlayerInfo(data)) throw new Error(t('generic') + 'data');
@@ -181,9 +191,48 @@ function snapshotOf(info) {
   return { t: Date.now(), level: info.level, worldLevel: info.worldLevel, achievements: info.finishAchievementNum, abyss: info.towerFloorIndex ? info.towerFloorIndex + '-' + info.towerLevelIndex : '-', stars: info.towerStarIndex || 0, characters: (info.showAvatarInfoList || []).length };
 }
 
+const HISTORY_MAX = 20;
+const HISTORY_RAW_MAX = 20000;
+const HISTORY_ABYSS = /^(?:-|\d{1,2}-\d{1,2})$/;
+
+function sanitizeHistoryEntry(entry) {
+  if (!playerRecord(entry)) return null;
+  const t = readHistoryNumber(entry.t, 0, 1e15);
+  const level = readHistoryNumber(entry.level, 0, 100);
+  const worldLevel = readHistoryNumber(entry.worldLevel, 0, 20);
+  const achievements = readHistoryNumber(entry.achievements, 0, 100000);
+  const stars = readHistoryNumber(entry.stars, 0, 100);
+  const characters = readHistoryNumber(entry.characters, 0, 200);
+  if ([t, level, worldLevel, achievements, stars, characters].some((value) => value === null)) return null;
+  let abyss = '-';
+  if (typeof entry.abyss === 'string') abyss = entry.abyss.slice(0, 16);
+  else if (typeof entry.abyss === 'number' && Number.isFinite(entry.abyss)) abyss = String(entry.abyss).slice(0, 16);
+  if (!HISTORY_ABYSS.test(abyss) && abyss !== '-') abyss = '-';
+  return { t, level, worldLevel, achievements, abyss, stars, characters };
+}
+
+function readHistoryNumber(value, min, max) {
+  const parsed = typeof value === 'number' ? value : (typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) return null;
+  return parsed;
+}
+
+function loadHistory(uid) {
+  if (!PLAYER_UID.test(String(uid))) return [];
+  try {
+    const raw = localStorage.getItem('history-' + uid);
+    if (!raw || raw.length > HISTORY_RAW_MAX) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(sanitizeHistoryEntry).filter(Boolean).slice(-HISTORY_MAX);
+  } catch (error) {
+    return [];
+  }
+}
+
 function updateHistory(uid, info) {
   const key = 'history-' + uid;
-  const list = sanitizeList(loadJsonSetting(key, []), []).filter(playerRecord);
+  const list = loadHistory(uid);
   const current = snapshotOf(info);
   const previous = list.length ? list[list.length - 1] : null;
   const changes = [];
@@ -194,7 +243,7 @@ function updateHistory(uid, info) {
   }
   if (!previous || changes.length) {
     list.push(current);
-    saveJsonSetting(key, list.slice(-20));
+    saveJsonSetting(key, list.slice(-HISTORY_MAX));
   }
   return { previous, changes };
 }

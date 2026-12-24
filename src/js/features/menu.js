@@ -88,25 +88,27 @@ function menuExportFavorites() {
 }
 
 function menuCleanPlayer(item) {
-  const clean = {};
+  return typeof sanitizePlayer === 'function' ? sanitizePlayer(item) : null;
+}
 
-  Object.keys(item).forEach((key) => {
-    const value = item[key];
-    if (key.length > 30) return;
-    if (typeof value === 'string') clean[key] = value.slice(0, 60);
-    else if (typeof value === 'number' && Number.isFinite(value)) clean[key] = value;
-  });
-
-  clean.uid = String(item.uid);
-  return clean;
+function menuImportList(data) {
+  if (typeof hasUnsafeKeys === 'function' && hasUnsafeKeys(data)) return null;
+  if (Array.isArray(data)) return data;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  if (data.app !== undefined && data.app !== 'genshin-build-card') return null;
+  return Array.isArray(data.favorites) ? data.favorites : null;
 }
 
 async function menuImportFavorites(file) {
   if (!file || file.size > 200000) return;
 
   try {
-    const data = JSON.parse(await file.text());
-    const incoming = sanitizePlayers(Array.isArray(data) ? data : data && data.favorites).map(menuCleanPlayer);
+    const raw = await file.text();
+    if (!raw || raw.length > 200000) throw new Error('size');
+    const data = JSON.parse(raw);
+    const list = menuImportList(data);
+    if (!list) throw new Error('invalid');
+    const incoming = sanitizePlayers(list.slice(0, MENU_MAX_IMPORT), MENU_MAX_IMPORT).map(menuCleanPlayer).filter(Boolean);
     const known = new Set(state.favorites.map((item) => String(item.uid)));
 
     incoming.forEach((item) => {

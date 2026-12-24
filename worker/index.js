@@ -12,18 +12,25 @@ const BUILDS_TTL_MS = 60 * 60 * 1000;
 const BUILDS_LAST_GOOD_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const AVATARS_TTL_MS = 6 * 60 * 60 * 1000;
 const CHARACTER_TTL_MS = 6 * 60 * 60 * 1000;
+const UID_MIN_TTL_S = 15;
+const UID_MAX_TTL_S = 3600;
 
 const YATTA = "https://gi.yatta.moe/api/v2/";
 const YATTA_LANGS = new Set(["en", "pl", "de", "fr", "es", "ru", "jp", "chs", "cht", "kr", "id", "pt", "th", "tr", "vi", "it"]);
 const AVATAR_EXCLUDE = new Set(["10000117", "10000118", "10000005"]);
 const ICON_NAME = /^[A-Za-z0-9_]{1,80}$/;
 
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"
+};
+
 const BASE_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
   "Vary": "Origin",
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer"
+  ...SECURITY_HEADERS
 };
 
 const BUILDS_HEADERS = { ...BASE_HEADERS, "Cache-Control": "public, max-age=3600" };
@@ -53,11 +60,15 @@ const memo = new Map();
 
 function memoGet(key, ttl) {
   const hit = memo.get(key);
-  return hit && Date.now() - hit.time < ttl ? hit.body : null;
+  if (!hit) return null;
+  const limit = Number.isFinite(hit.ttl) ? hit.ttl : ttl;
+  return Date.now() - hit.time < limit ? hit.body : null;
 }
 
-function memoSet(key, body) {
-  memo.set(key, { time: Date.now(), body });
+function memoSet(key, body, ttl) {
+  const entry = { time: Date.now(), body };
+  if (Number.isFinite(ttl)) entry.ttl = ttl;
+  memo.set(key, entry);
   if (memo.size > 80) memo.delete(memo.keys().next().value);
 }
 
@@ -121,6 +132,12 @@ function jsonResponse(body, status, extra) {
   return new Response(JSON.stringify(body), { status, headers: { ...BASE_HEADERS, ...extra } });
 }
 
+function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  Object.keys(SECURITY_HEADERS).forEach((name) => headers.set(name, SECURITY_HEADERS[name]));
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 const HTML_ENTITIES = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", rsquo: "'", lsquo: "'" };
 
 function decodeEntities(text) {
@@ -134,17 +151,49 @@ function decodeEntities(text) {
     .replace(/[\u2018\u2019]/g, "'");
 }
 
+function artifactSlotLabel(tag) {
+  const alt = /(?:alt|aria-label)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag);
+  const text = alt ? (alt[1] || alt[2] || alt[3] || "") : "";
+
+  if (/hourglass|\bsands\b/i.test(text)) return " Sands ";
+  if (/\bgoblet\b/i.test(text)) return " Goblet ";
+  if (/\bcirclet\b/i.test(text)) return " Circlet ";
+  return " ";
+}
+
 function htmlToLines(html) {
   const cleaned = html
     .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<\/tr>/gi, "\n")
+    .replace(/<img\b[^>]*>/gi, artifactSlotLabel)
+    .replace(/<\/tr>/gi, "\u0000")
     .replace(/<\/(td|th)>/gi, " | ")
+    .replace(/<br\s*\/?>/gi, " ")
     .replace(/<[^>]+>/g, " ");
 
   return decodeEntities(cleaned)
-    .split("\n")
+    .split("\u0000")
     .map((line) => line.replace(/\s+/g, " ").trim())
     .filter(Boolean);
+}
+
+function htmlToBuildLines(html) {
+  const raw = htmlToLines(html);
+  const lines = [];
+
+  for (let i = 0; i < raw.length; i += 1) {
+    let line = raw[i];
+
+    if (/Main Stats/i.test(line) && !/Sub Stats/i.test(line)) {
+      while (i + 1 < raw.length && !/Sub Stats/i.test(line) && !/Main Stats/i.test(raw[i + 1])) {
+        i += 1;
+        line += " " + raw[i];
+      }
+    }
+
+    if (/Main Stats/i.test(line)) lines.push(line);
+  }
+
+  return lines;
 }
 
 function statCode(raw) {
@@ -152,13 +201,15 @@ function statCode(raw) {
 
   if (/crit(ical)?\s*rate/.test(s)) return "CR";
   if (/crit(ical)?\s*(dmg|damage)/.test(s)) return "CD";
+  if (/\bcrit(ical)?\b/.test(s)) return "CR";
   if (/energy recharge/.test(s)) return "ER";
   if (/elemental mastery/.test(s)) return "EM";
   if (/healing/.test(s)) return "HB";
   if (/physical/.test(s)) return "PD";
   if (/(dmg|damage) bonus/.test(s)) return "ED";
+  if (/\bdmg\b|\bdamage\b/.test(s)) return "ED";
 
-  if (s.includes("%")) {
+  if (s.includes("%") || /\b(atk|attack|hp|def|defense)\b/.test(s)) {
     if (/atk|attack/.test(s)) return "AT";
     if (/\bhp\b/.test(s)) return "HP";
     if (/def/.test(s)) return "DF";
@@ -185,13 +236,13 @@ function extractSets(desc) {
 }
 
 function parseMains(text) {
-  const labeled = text.match(/sands\W+(.*?)\s+goblet\W+(.*?)\s+circlet\W+(.*)/i);
+  const labeled = text.match(/(?:sands|hourglass)\W+(.*?)\s+goblet\W+(.*?)\s+circlet\W+(.*)/i);
   const parts = labeled ? [labeled[1], labeled[2], labeled[3]] : text.split(":").map((part) => part.trim()).filter(Boolean);
 
   if (parts.length < 3) return null;
 
   const groups = parts.slice(0, 3).map((part) => {
-    const codes = part.split(/\s+or\s+|\//i).map(statCode).filter(Boolean);
+    const codes = part.split(/\s+or\s+|\/|,/i).map(statCode).filter(Boolean);
     return Array.from(new Set(codes));
   });
 
@@ -313,7 +364,7 @@ async function handleBuilds(cors, ctx) {
   if (memoHit) return new Response(memoHit, { status: 200, headers: { ...BUILDS_HEADERS, ...cors } });
 
   const cache = caches.default;
-  const cacheKey = new Request("https://genshin-proxy.invalid/builds-v1");
+  const cacheKey = new Request("https://genshin-proxy.invalid/builds-v2");
   const hit = await cache.match(cacheKey);
 
   if (hit) {
@@ -346,7 +397,7 @@ async function handleBuilds(cors, ctx) {
 
   if (html.length > GAME8_MAX_HTML) return buildsFailure(cache, cors, { error: "Upstream too large" });
 
-  const lines = htmlToLines(html).filter((line) => /Main Stats/i.test(line));
+  const lines = htmlToBuildLines(html);
   const builds = {};
 
   lines.forEach((line) => {
@@ -612,7 +663,52 @@ async function handleCharacter(id, url, cors, ctx) {
   }
 }
 
-async function handleUid(id, cors) {
+function uidTtlSeconds(data) {
+  const requested = Number(data && data.ttl);
+  const seconds = Number.isFinite(requested) ? requested : 60;
+  return Math.min(UID_MAX_TTL_S, Math.max(UID_MIN_TTL_S, seconds));
+}
+
+function parseUidPayload(text) {
+  try {
+    const data = JSON.parse(text);
+    return data && typeof data === "object" && !Array.isArray(data) ? data : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function uidCacheHeaders(ttlSeconds) {
+  return { ...BASE_HEADERS, "Cache-Control": "public, max-age=" + ttlSeconds };
+}
+
+function uidCacheKey(id) {
+  return new Request("https://genshin-proxy.invalid/uid-v1-" + id);
+}
+
+async function handleUid(id, cors, ctx) {
+  const memoKey = "uid-" + id;
+  const memoHit = memoGet(memoKey, UID_MAX_TTL_S * 1000);
+  if (memoHit) return new Response(memoHit, { status: 200, headers: { ...BASE_HEADERS, ...cors } });
+
+  const cache = caches.default;
+  const cacheKey = uidCacheKey(id);
+
+  try {
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+      const body = await cached.text();
+      const payload = parseUidPayload(body);
+      if (payload && payload.playerInfo) {
+        const ttlMs = uidTtlSeconds(payload) * 1000;
+        memoSet(memoKey, body, ttlMs);
+        return new Response(body, { status: 200, headers: { ...BASE_HEADERS, ...cors } });
+      }
+    }
+  } catch (error) {
+    /* Cache API może być niedostępne na workers.dev. */
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
 
@@ -632,6 +728,17 @@ async function handleUid(id, cors) {
     const text = await readLimitedText(upstream, UID_MAX_BODY);
     if (text === null) return jsonResponse({ error: "Upstream too large" }, 502, cors);
 
+    if (upstream.status === 200) {
+      const payload = parseUidPayload(text);
+      if (payload && payload.playerInfo) {
+        const ttlSeconds = uidTtlSeconds(payload);
+        memoSet(memoKey, text, ttlSeconds * 1000);
+        if (ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(cache.put(cacheKey, new Response(text, { headers: uidCacheHeaders(ttlSeconds) })));
+        }
+      }
+    }
+
     return new Response(text, { status: upstream.status, headers: { ...BASE_HEADERS, ...cors } });
   } catch (error) {
     return jsonResponse({ error: "Upstream unavailable" }, 502, cors);
@@ -640,57 +747,62 @@ async function handleUid(id, cors) {
   }
 }
 
+async function handleRequest(request, env, ctx) {
+  const origin = request.headers.get("Origin");
+  const cors = {};
+
+  if (origin && isAllowedOrigin(origin)) cors["Access-Control-Allow-Origin"] = origin;
+
+  if (request.method === "OPTIONS") {
+    if (!origin || !isAllowedOrigin(origin)) return jsonResponse({ error: "Forbidden" }, 403);
+
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...BASE_HEADERS,
+        ...cors,
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Max-Age": "86400",
+        "Vary": "Origin"
+      }
+    });
+  }
+
+  if (request.method !== "GET") return jsonResponse({ error: "Method not allowed" }, 405, { ...cors, Allow: "GET" });
+
+  if (origin && !isAllowedOrigin(origin)) return jsonResponse({ error: "Forbidden" }, 403);
+
+  const url = new URL(request.url);
+
+  if (url.pathname === "/builds") {
+    if (!(await allowed(env, request, "builds"))) return tooManyRequests(cors);
+    return handleBuilds(cors, ctx);
+  }
+
+  if (url.pathname === "/avatars") {
+    if (!(await allowed(env, request, "avatars"))) return tooManyRequests(cors);
+    return handleAvatars(url, cors, ctx);
+  }
+
+  const characterMatch = url.pathname.match(/^\/character\/(\d{5,9})$/);
+
+  if (characterMatch) {
+    if (!(await allowed(env, request, "character"))) return tooManyRequests(cors);
+    return handleCharacter(characterMatch[1], url, cors, ctx);
+  }
+
+  const match = url.pathname.match(/^\/uid\/(\d{9})$/);
+
+  if (!match) return jsonResponse({ error: "Not found" }, 404, cors);
+
+  if (!(await allowed(env, request, "uid"))) return tooManyRequests(cors);
+
+  return handleUid(match[1], cors, ctx);
+}
+
 export default {
   async fetch(request, env, ctx) {
-    const origin = request.headers.get("Origin");
-    const cors = {};
-
-    if (origin && isAllowedOrigin(origin)) cors["Access-Control-Allow-Origin"] = origin;
-
-    if (request.method === "OPTIONS") {
-      if (!origin || !isAllowedOrigin(origin)) return jsonResponse({ error: "Forbidden" }, 403);
-
-      return new Response(null, {
-        status: 204,
-        headers: {
-          ...cors,
-          "Access-Control-Allow-Methods": "GET, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type",
-          "Access-Control-Max-Age": "86400",
-          "Vary": "Origin"
-        }
-      });
-    }
-
-    if (request.method !== "GET") return jsonResponse({ error: "Method not allowed" }, 405, { ...cors, Allow: "GET" });
-
-    if (origin && !isAllowedOrigin(origin)) return jsonResponse({ error: "Forbidden" }, 403);
-
-    const url = new URL(request.url);
-
-    if (url.pathname === "/builds") {
-      if (!(await allowed(env, request, "builds"))) return tooManyRequests(cors);
-      return handleBuilds(cors, ctx);
-    }
-
-    if (url.pathname === "/avatars") {
-      if (!(await allowed(env, request, "avatars"))) return tooManyRequests(cors);
-      return handleAvatars(url, cors, ctx);
-    }
-
-    const characterMatch = url.pathname.match(/^\/character\/(\d{5,9})$/);
-
-    if (characterMatch) {
-      if (!(await allowed(env, request, "character"))) return tooManyRequests(cors);
-      return handleCharacter(characterMatch[1], url, cors, ctx);
-    }
-
-    const match = url.pathname.match(/^\/uid\/(\d{9})$/);
-
-    if (!match) return jsonResponse({ error: "Not found" }, 404, cors);
-
-    if (!(await allowed(env, request, "uid"))) return tooManyRequests(cors);
-
-    return handleUid(match[1], cors);
+    return withSecurityHeaders(await handleRequest(request, env, ctx));
   }
 };

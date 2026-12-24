@@ -4,10 +4,26 @@ let cacheCountdownTimer = 0;
 
 const HERO_INTERVAL_MS = 4000;
 const HERO_LEAVE_MS = 450;
+const HERO_ELEMENT_TOKENS = {
+  Fire: '--el-fire', Water: '--el-water', Grass: '--el-grass', Electric: '--el-electric',
+  Ice: '--el-ice', Wind: '--el-wind', Rock: '--el-rock'
+};
 const HERO_ELEMENT_COLORS = {
   Fire: '#ff7a45', Water: '#4cc2ff', Grass: '#7bd84b', Electric: '#b985ff',
   Ice: '#9fe8ff', Wind: '#5fe0b8', Rock: '#f0b53a'
 };
+
+function heroElementColor(element) {
+  const fallback = HERO_ELEMENT_COLORS[element] || 'var(--accent)';
+  const token = HERO_ELEMENT_TOKENS[element];
+  if (!token || typeof getComputedStyle !== 'function') return fallback;
+  try {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+    return value || fallback;
+  } catch (error) {
+    return fallback;
+  }
+}
 const HERO_FALLBACK_ELEMENTS = {
   Furina: 'Water', Zhongli: 'Rock', Nahida: 'Grass', 'Raiden Shogun': 'Electric',
   Venti: 'Wind', 'Hu Tao': 'Fire'
@@ -39,7 +55,7 @@ function renderDetail() {
     return;
   }
 
-  const character = store.characters[details.avatarId];
+  const character = typeof resolveCharacter === 'function' ? resolveCharacter(store, details.avatarId, details.skillDepotId) : store.characters[details.avatarId];
   const shown = (data.playerInfo.showAvatarInfoList || []).find((a) => String(a.avatarId) === String(details.avatarId));
   if (typeof syncBuildAwareState === 'function') syncBuildAwareState();
   const panel = el('div', 'detail');
@@ -165,7 +181,7 @@ function heroCurrent() {
 
 function setHeroBanner() {
   const entry = heroCurrent();
-  heroIcons.style.setProperty('--el', HERO_ELEMENT_COLORS[entry.element] || 'var(--accent)');
+  heroIcons.style.setProperty('--el', heroElementColor(entry.element));
 
   const meta = el('span', 'hero-banner-meta');
   meta.append(el('span', 'hero-banner-name', entry.name));
@@ -264,10 +280,10 @@ async function search(uid) {
     const [data, store] = await Promise.all([fetchPlayer(uid), loadStore()]);
     if (!isCurrent()) return;
     state.fromCache = Boolean(cachedBefore.valid);
-    state.diff = updateHistory(uid, data.playerInfo);
+    state.diff = data.profileUnavailable ? null : updateHistory(uid, data.playerInfo);
     await showPlayer(data, store);
     saveOffline(uid, data);
-    rememberPlayer(uid, data.playerInfo.nickname);
+    rememberPlayer(uid, data.profileUnavailable ? String(uid) : data.playerInfo.nickname);
     updateUrl(uid);
   } catch (error) {
     if (!isCurrent()) return;
@@ -298,6 +314,7 @@ themeButton.addEventListener('click', () => {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
   saveSetting('theme', state.theme);
   applyTexts();
+  if (heroBanner) setHeroBanner();
 });
 
 input.addEventListener('input', () => {

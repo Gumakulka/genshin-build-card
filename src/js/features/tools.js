@@ -548,7 +548,9 @@ hubHome = function () {
   tiles.append(
     hubButton('hub-tile', hubText('Kalkulator talentów', 'Talent calculator'), 'calculator', () => hubGo({ type: 'tool', id: 'talents' })),
     hubButton('hub-tile', hubText('Żywica i resety', 'Resin and resets'), 'timer', () => hubGo({ type: 'tool', id: 'resin' })),
-    hubButton('hub-tile', hubText('Planer ulepszeń', 'Upgrade planner'), 'book-open', () => hubGo({ type: 'tool', id: 'planner' }))
+    hubButton('hub-tile', hubText('Planer ulepszeń', 'Upgrade planner'), 'book-open', () => hubGo({ type: 'tool', id: 'planner' })),
+    hubButton('hub-tile', hubText('Eksport GOOD', 'GOOD Export'), 'download', () => hubGo({ type: 'tool', id: 'good' })),
+    hubButton('hub-tile', hubText('What-If i następny rzut', 'What-If and next roll'), 'trending-up', () => hubGo({ type: 'tool', id: 'whatif' }))
   );
 };
 
@@ -566,6 +568,8 @@ hubRender = function () {
   hub.back.replaceChildren(icon('arrow-left'), document.createTextNode(hubText('Wróć', 'Back')));
   if (hub.view.id === 'talents') renderTalents();
   else if (hub.view.id === 'planner') renderPlanner();
+  else if (hub.view.id === 'good' && typeof renderGoodExport === 'function') renderGoodExport();
+  else if (hub.view.id === 'whatif' && typeof renderWhatIf === 'function') renderWhatIf();
   else renderResin();
   hub.body.scrollTop = 0;
 };
@@ -574,5 +578,6 @@ const toolsBaseClose = closeHub;
 closeHub = function () {
   clearInterval(tools.timer);
   tools.planSeq += 1;
+  if (typeof whatif !== 'undefined') whatif.seq += 1;
   toolsBaseClose();
 };

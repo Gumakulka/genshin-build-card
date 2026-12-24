@@ -3,6 +3,25 @@
   display: none !important;
 }
 
+/* Kanoniczne kolory żywiołów. --el-*-text to wariant do tekstu (WCAG AA na jasnych powierzchniach). */
+:root {
+  --el-fire: #ff7a45;
+  --el-water: #4cc2ff;
+  --el-grass: #7bd84b;
+  --el-electric: #b985ff;
+  --el-ice: #9fe8ff;
+  --el-wind: #5fe0b8;
+  --el-rock: #f0b53a;
+  --el-fire-text: #ff7a45;
+  --el-water-text: #4cc2ff;
+  --el-grass-text: #7bd84b;
+  --el-electric-text: #b985ff;
+  --el-ice-text: #9fe8ff;
+  --el-wind-text: #5fe0b8;
+  --el-rock-text: #f0b53a;
+  --accent-text: #e8c872;
+}
+
 :root[data-theme='dark'] {
   --bg: #0b0b0f;
   --fg: #f2f2f5;
@@ -11,6 +30,7 @@
   --card-2: #1d1d27;
   --border: #2a2a35;
   --accent: #e8c872;
+  --accent-text: #e8c872;
   --glow: rgba(232, 200, 114, 0.12);
   --glow-2: rgba(120, 140, 255, 0.10);
 }
@@ -23,8 +43,23 @@
   --card-2: #ebebf0;
   --border: #dcdce3;
   --accent: #d9a93f;
+  --accent-text: #7c6124;
   --glow: rgba(217, 169, 63, 0.14);
   --glow-2: rgba(120, 140, 255, 0.10);
+  --el-fire: #d9531e;
+  --el-water: #1f8fd1;
+  --el-grass: #4a9e22;
+  --el-electric: #8a52e0;
+  --el-ice: #3aa6c9;
+  --el-wind: #1fa57f;
+  --el-rock: #c28a12;
+  --el-fire-text: #b44518;
+  --el-water-text: #186fa3;
+  --el-grass-text: #377518;
+  --el-electric-text: #7a48c6;
+  --el-ice-text: #28738b;
+  --el-wind-text: #167257;
+  --el-rock-text: #85600c;
 }
 
 * {
