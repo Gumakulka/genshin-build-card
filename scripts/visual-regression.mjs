@@ -35,8 +35,13 @@ const hub = read('src/css/hub.css');
 const farm = read('src/css/farm.css');
 const mobile = read('src/css/mobile.css');
 const unify = read('src/css/unify.css');
+const theme = read('src/css/theme.css');
+const system = read('src/css/system.css');
+const effects = read('src/css/effects.css');
 const app = read('src/js/app.js');
 const exportCard = read('src/js/ui/export-card.js');
+const detailTabs = read('src/js/ui/detail-tabs.js');
+const desktop = read('desktop/main.js');
 
 test('viewport-fit=cover is set', () => {
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1\.0, viewport-fit=cover">/);
@@ -113,6 +118,93 @@ test('mobile map launcher does not cover card content', () => {
 test('mobile detail tabs use a 2x2 grid with 40px targets', () => {
   assert.match(unify, /grid-template-columns:\s*1fr 1fr/);
   assert.match(farm, /\.detail-tab \{[\s\S]*min-height:\s*40px/);
+});
+
+test('system.css loads last and stale load-order comments are gone', () => {
+  const sheets = [...html.matchAll(/href="(src\/css\/[^"?]+\.css)/g)].map((match) => match[1]);
+  assert.equal(sheets.at(-1), 'src/css/system.css');
+  assert.ok(sheets.indexOf('src/css/mobile.css') < sheets.indexOf('src/css/unify.css'));
+  assert.ok(sheets.indexOf('src/css/theme.css') < sheets.indexOf('src/css/farm.css'));
+  assert.ok(sheets.indexOf('src/css/desktop.css') < sheets.indexOf('src/css/system.css'));
+  assert.doesNotMatch(mobile, /Ładowany jako ostatni arkusz/);
+  assert.doesNotMatch(theme, /Ładowany jako ostatni arkusz/);
+  assert.doesNotMatch(unify, /Ładowany jako ostatni/);
+  assert.match(system, /Ładowany jako ostatni arkusz/);
+});
+
+test('tabular numbers cover stats, crit, resin, and material counts', () => {
+  [
+    '.stat-value',
+    '.sc-cv',
+    '.sc-rv',
+    '.rv-line',
+    '.tool-big',
+    '.farm-reset',
+    '.farm-stat b',
+    '.codex-mat-count',
+    '.cache-banner',
+    '.whatif-roll',
+    '.opt-rank'
+  ].forEach((selector) => {
+    assert.match(system, new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s\\S]*font-variant-numeric:\\s*tabular-nums'));
+  });
+});
+
+test('keyboard focus rings follow the active accent', () => {
+  assert.match(system, /:focus-visible/);
+  assert.match(system, /outline:\s*2px solid var\(--focus-ring\)/);
+  assert.match(system, /--focus-ring:\s*var\(--accent\)/);
+  assert.match(system, /\.character:focus-visible/);
+  assert.match(system, /\.detail-tab:focus-visible/);
+  assert.match(system, /\.farm-tab:focus-visible/);
+  assert.match(system, /summary:focus-visible/);
+});
+
+test('elemental polish stays motion-safe and GPU-friendly', () => {
+  assert.match(system, /\.sc::before/);
+  assert.match(system, /\.character\.selected/);
+  assert.match(system, /\.detail-tab-panel\.is-entering/);
+  assert.match(system, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(system, /animation:\s*none/);
+  assert.match(effects, /prefers-reduced-motion: reduce/);
+  assert.match(detailTabs, /is-entering/);
+  assert.match(system, /transform:/);
+});
+
+test('desktop scrollbars follow the theme and Electron no longer hides them', () => {
+  assert.match(system, /scrollbar-color:\s*var\(--scroll-thumb\) var\(--scroll-track\)/);
+  assert.match(system, /::-webkit-scrollbar-thumb/);
+  assert.doesNotMatch(desktop, /scrollbar-width:\s*none/);
+  assert.doesNotMatch(desktop, /HIDE_SCROLLBAR_CSS/);
+});
+
+test('winning mobile rules from the layout pass still apply after system.css', () => {
+  assert.match(system, /@media \(max-width: 760px\) \{[\s\S]*\.map-launcher \{\s*display:\s*none;/);
+  assert.match(system, /grid-template-columns:\s*1fr 1fr/);
+  assert.match(system, /\.detail-tab \{[\s\S]*min-height:\s*40px/);
+  assert.match(farm, /@media \(max-width: 760px\) \{[\s\S]*\.map-launcher \{\s*display:\s*none;/);
+});
+
+test('tinted RV toggles keep foreground text instead of on-accent ink', () => {
+  assert.match(system, /\.rv-toggle\.on \{[\s\S]*color:\s*var\(--fg\)/);
+  assert.doesNotMatch(system, /\.rv-toggle\.on,\n\.dock-chip\.active/);
+});
+
+test('narrow planner and header rules keep tools inside the viewport', () => {
+  assert.match(system, /\.tool-row \{[\s\S]*flex-wrap:\s*wrap/);
+  assert.match(system, /\.tool select,[\s\S]*min-width:\s*0/);
+  assert.match(system, /@media \(max-width: 360px\) \{[\s\S]*\.controls button/);
+  assert.match(system, /grid-template-columns:\s*repeat\(7, minmax\(0, 1fr\)\)/);
+  assert.match(system, /\.detail-grid \.column,[\s\S]*animation-name:\s*fx-rise/);
+  assert.match(system, /\.tool-row \{[\s\S]*flex-direction:\s*column/);
+});
+
+test('light Electro filled controls keep readable on-accent text', () => {
+  assert.match(system, /--on-accent:\s*#15110b/);
+  assert.match(system, /:root\[data-theme='light'\]\[data-element='Electric'\] \{\s*--on-accent:\s*#ffffff;/);
+  const light = base.slice(base.indexOf(":root[data-theme='light']"));
+  assert.ok(contrast('#ffffff', token(light, '--el-electric')) >= 4.5);
+  assert.ok(contrast('#15110b', token(light, '--accent')) >= 4.5);
 });
 
 test('PNG export matches showcase rendering constraints', () => {

@@ -1,5 +1,6 @@
 /* Motyw wizualny: czcionki, pasek górny, ikony, przycisk mapy i efekt kliknięcia.
-   Ładowany jako ostatni arkusz, więc nadpisuje wcześniejsze reguły. Czcionki: Fontsource (Cinzel, Nunito, licencja OFL), pliki lokalne w src/fonts/. */
+   Ładowany przed hub.css, unify.css, farm.css i system.css, więc późniejsze arkusze mogą go nadpisać.
+   Czcionki: Fontsource (Cinzel, Nunito, licencja OFL), pliki lokalne w src/fonts/. */
 :root {
   --font-body: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-display: 'Cinzel Variable', 'Cinzel', Georgia, 'Times New Roman', serif;
