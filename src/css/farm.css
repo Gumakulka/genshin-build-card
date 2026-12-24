@@ -175,7 +175,7 @@ body.farm-open {
 .farm-reset {
   margin: 0;
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .farm-tabs,
@@ -325,7 +325,7 @@ body.farm-open {
 }
 
 .farm-ready {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -502,7 +502,7 @@ body.farm-open {
 }
 
 .farm-stat b {
-  color: var(--accent);
+  color: var(--accent-text);
   text-align: right;
 }
 
