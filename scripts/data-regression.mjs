@@ -66,4 +66,60 @@ await test('interrupted/invalid JSON allows offline fallback', async () => {
   await assert.rejects(vm.runInContext("fetchPlayer('760720445')", p), (error) => error.network === true);
 });
 
+const memory = new Map();
+p.localStorage = {
+  getItem(key) { return memory.has(key) ? memory.get(key) : null; },
+  setItem(key, value) { memory.set(key, String(value)); },
+  removeItem(key) { memory.delete(key); },
+  key(index) { return [...memory.keys()][index] || null; },
+  get length() { return memory.size; }
+};
+p.loadJsonSetting = (key, fallback) => {
+  try { return memory.has(key) ? JSON.parse(memory.get(key)) : fallback; } catch (error) { return fallback; }
+};
+p.saveJsonSetting = (key, value) => { memory.set(key, JSON.stringify(value)); };
+
+await test('getCacheMeta empty when no cache', () => {
+  const meta = vm.runInContext("getCacheMeta('760720445')", p);
+  assert.equal(meta.valid, false);
+  assert.equal(meta.remaining, 0);
+});
+
+p.fetch = async () => new Response('{"playerInfo":{"nickname":"Cached"},"ttl":45}');
+await test('fetch stores ttl cache without changing entry shape', async () => {
+  const data = await vm.runInContext("fetchPlayer('760720445')", p);
+  assert.equal(data.playerInfo.nickname, 'Cached');
+  const raw = JSON.parse(memory.get('player-760720445'));
+  assert.equal(typeof raw.expires, 'number');
+  assert.equal(raw.data.playerInfo.nickname, 'Cached');
+  assert.deepEqual(Object.keys(raw).sort(), ['data', 'expires']);
+});
+await test('getCacheMeta reports remaining ttl', () => {
+  const meta = vm.runInContext("getCacheMeta('760720445')", p);
+  assert.equal(meta.valid, true);
+  assert.ok(meta.expiresAt > Date.now());
+  assert.ok(meta.remaining > 0 && meta.remaining <= 45);
+});
+await test('in-flight fetches for the same UID share one request', async () => {
+  memory.delete('player-760720445');
+  let calls = 0;
+  p.fetch = async () => {
+    calls += 1;
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    return new Response('{"playerInfo":{"nickname":"Shared"},"ttl":30}');
+  };
+  const first = vm.runInContext("fetchPlayer('760720445')", p);
+  const second = vm.runInContext("fetchPlayer('760720445')", p);
+  const [a, b] = await Promise.all([first, second]);
+  assert.equal(calls, 1);
+  assert.equal(a.playerInfo.nickname, 'Shared');
+  assert.equal(b.playerInfo.nickname, 'Shared');
+  assert.equal(vm.runInContext("inFlight.size", p), 0);
+});
+await test('HTTP 5xx keeps status for offline fallback', async () => {
+  memory.delete('player-760720445');
+  p.fetch = async () => new Response('{"error":"down"}', { status: 503 });
+  await assert.rejects(vm.runInContext("fetchPlayer('760720445')", p), (error) => error.status === 503);
+});
+
 console.log('Passed ' + passed + ' regression tests. No browser rendering was tested.');

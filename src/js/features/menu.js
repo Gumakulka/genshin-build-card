@@ -18,6 +18,11 @@ function menuHome() {
   state.last = null;
   state.selectedId = null;
   state.detailBox = null;
+  state.offline = null;
+  state.offlineReason = null;
+  state.fromCache = false;
+  state.cacheUid = null;
+  if (typeof stopCacheCountdown === 'function') stopCacheCountdown();
   state.compareBox = null;
   state.offline = null;
   state.diff = null;
