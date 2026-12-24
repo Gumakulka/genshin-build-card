@@ -190,6 +190,795 @@ const FARM_SPECIALTIES = [
   { id: 'dracolite', name: 'Dracolite', region: 'Natlan', yield: 40, tipPl: 'Atocpan — wulkaniczne zbocza.', tipEn: 'Atocpan — volcanic slopes.' }
 ];
 
+const FARM_WEEKLY_NATURAL = 1260;
+const FARM_TRAVELER_IDS = { 10000005: true, 10000007: true };
+const FARM_TRAVELER_DEPOTS = {
+  502: 'pyro', 503: 'hydro', 504: 'anemo', 505: 'cryo', 506: 'geo', 507: 'electro', 508: 'dendro',
+  702: 'pyro', 703: 'hydro', 704: 'anemo', 705: 'cryo', 706: 'geo', 707: 'electro', 708: 'dendro'
+};
+const FARM_NAME_FIX = {
+  Qin: 'Jean', Shougun: 'Raiden Shogun', Tohma: 'Thoma', Hutao: 'Hu Tao', Heizo: 'Shikanoin Heizou',
+  Feiyan: 'Yanfei', Ambor: 'Amber', Itto: 'Arataki Itto', Yae: 'Yae Miko', Kazuha: 'Kaedehara Kazuha',
+  Sara: 'Kujou Sara', Ayaka: 'Kamisato Ayaka', Ayato: 'Kamisato Ayato', Shinobu: 'Kuki Shinobu',
+  Baizhuer: 'Baizhu', Liuyun: 'Xianyun', Alhatham: 'Alhaitham', SkirkNew: 'Skirk',
+  PlayerBoy: 'Traveler', PlayerGirl: 'Traveler'
+};
+const FARM_CHAR_BOOKS = {
+  10000002: "Elegance",
+  10000003: "Resistance",
+  10000006: "Ballad",
+  10000014: "Freedom",
+  10000015: "Ballad",
+  10000016: "Resistance",
+  10000020: "Resistance",
+  10000021: "Freedom",
+  10000022: "Ballad",
+  10000023: "Diligence",
+  10000024: "Gold",
+  10000025: "Gold",
+  10000026: "Prosperity",
+  10000027: "Prosperity",
+  10000029: "Freedom",
+  10000030: "Gold",
+  10000031: "Ballad",
+  10000032: "Resistance",
+  10000033: "Freedom",
+  10000034: "Resistance",
+  10000035: "Prosperity",
+  10000036: "Diligence",
+  10000037: "Diligence",
+  10000038: "Ballad",
+  10000039: "Freedom",
+  10000041: "Resistance",
+  10000042: "Prosperity",
+  10000043: "Freedom",
+  10000044: "Gold",
+  10000045: "Ballad",
+  10000046: "Diligence",
+  10000047: "Diligence",
+  10000048: "Gold",
+  10000049: "Transience",
+  10000050: "Transience",
+  10000051: "Resistance",
+  10000052: "Light",
+  10000053: "Light",
+  10000054: "Transience",
+  10000055: "Light",
+  10000056: "Elegance",
+  10000057: "Elegance",
+  10000058: "Light",
+  10000059: "Transience",
+  10000060: "Prosperity",
+  10000061: "Transience",
+  10000062: "Freedom",
+  10000063: "Prosperity",
+  10000064: "Diligence",
+  10000065: "Elegance",
+  10000066: "Elegance",
+  10000067: "Praxis",
+  10000068: "Ingenuity",
+  10000069: "Admonition",
+  10000070: "Praxis",
+  10000071: "Admonition",
+  10000072: "Admonition",
+  10000073: "Ingenuity",
+  10000074: "Ingenuity",
+  10000075: "Praxis",
+  10000076: "Admonition",
+  10000077: "Diligence",
+  10000078: "Ingenuity",
+  10000079: "Praxis",
+  10000080: "Ballad",
+  10000081: "Ingenuity",
+  10000082: "Gold",
+  10000083: "Order",
+  10000084: "Equity",
+  10000085: "Justice",
+  10000086: "Order",
+  10000087: "Equity",
+  10000088: "Justice",
+  10000089: "Justice",
+  10000090: "Order",
+  10000091: "Equity",
+  10000092: "Prosperity",
+  10000093: "Gold",
+  10000094: "Light",
+  10000095: "Equity",
+  10000096: "Order",
+  10000097: "Praxis",
+  10000098: "Justice",
+  10000099: "Order",
+  10000100: "Conflict",
+  10000101: "Kindling",
+  10000102: "Contention",
+  10000103: "Kindling",
+  10000104: "Conflict",
+  10000105: "Kindling",
+  10000106: "Contention",
+  10000107: "Kindling",
+  10000108: "Diligence",
+  10000109: "Transience",
+  10000110: "Contention",
+  10000111: "Conflict",
+  10000112: "Justice",
+  10000113: "Conflict",
+  10000114: "Contention",
+  10000115: "Ballad",
+  10000116: "Conflict",
+  10000119: "Moonlight",
+  10000120: "Vagrancy",
+  10000121: "Elysium",
+  10000122: "Elysium",
+  10000123: "Ballad",
+  10000124: "Vagrancy",
+  10000125: "Moonlight",
+  10000126: "Gold",
+  10000127: "Elysium",
+  10000128: "Freedom",
+  10000129: "Resistance",
+  10000130: "Vagrancy",
+  10000131: "Elysium",
+  10000132: "Resistance",
+  10000133: "Vagrancy",
+  10000136: "Charity",
+  10000137: "Glory",
+  10000140: "Fortitude",
+  10000143: "Glory",
+  10000147: "Glory",
+  10000148: "Fortitude",
+  10000149: "Charity",
+  10000150: "Charity"
+};
+const FARM_CHAR_BOOKS_NAME = {
+  "Kamisato Ayaka": "Elegance",
+  "Jean": "Resistance",
+  "Lisa": "Ballad",
+  "Barbara": "Freedom",
+  "Kaeya": "Ballad",
+  "Diluc": "Resistance",
+  "Razor": "Resistance",
+  "Amber": "Freedom",
+  "Venti": "Ballad",
+  "Xiangling": "Diligence",
+  "Beidou": "Gold",
+  "Xingqiu": "Gold",
+  "Xiao": "Prosperity",
+  "Ningguang": "Prosperity",
+  "Klee": "Freedom",
+  "Zhongli": "Gold",
+  "Fischl": "Ballad",
+  "Bennett": "Resistance",
+  "Tartaglia": "Freedom",
+  "Noelle": "Resistance",
+  "Qiqi": "Prosperity",
+  "Chongyun": "Diligence",
+  "Ganyu": "Diligence",
+  "Albedo": "Ballad",
+  "Diona": "Freedom",
+  "Mona": "Resistance",
+  "Keqing": "Prosperity",
+  "Sucrose": "Freedom",
+  "Xinyan": "Gold",
+  "Rosaria": "Ballad",
+  "Hu Tao": "Diligence",
+  "Kaedehara Kazuha": "Diligence",
+  "Yanfei": "Gold",
+  "Yoimiya": "Transience",
+  "Thoma": "Transience",
+  "Eula": "Resistance",
+  "Raiden Shogun": "Light",
+  "Sayu": "Light",
+  "Sangonomiya Kokomi": "Transience",
+  "Gorou": "Light",
+  "Kujou Sara": "Elegance",
+  "Arataki Itto": "Elegance",
+  "Yae Miko": "Light",
+  "Shikanoin Heizou": "Transience",
+  "Yelan": "Prosperity",
+  "Kirara": "Transience",
+  "Aloy": "Freedom",
+  "Shenhe": "Prosperity",
+  "Yun Jin": "Diligence",
+  "Kuki Shinobu": "Elegance",
+  "Kamisato Ayato": "Elegance",
+  "Collei": "Praxis",
+  "Dori": "Ingenuity",
+  "Tighnari": "Admonition",
+  "Nilou": "Praxis",
+  "Cyno": "Admonition",
+  "Candace": "Admonition",
+  "Nahida": "Ingenuity",
+  "Layla": "Ingenuity",
+  "Wanderer": "Praxis",
+  "Faruzan": "Admonition",
+  "Yaoyao": "Diligence",
+  "Alhaitham": "Ingenuity",
+  "Dehya": "Praxis",
+  "Mika": "Ballad",
+  "Kaveh": "Ingenuity",
+  "Baizhu": "Gold",
+  "Lynette": "Order",
+  "Lyney": "Equity",
+  "Freminet": "Justice",
+  "Wriothesley": "Order",
+  "Neuvillette": "Equity",
+  "Charlotte": "Justice",
+  "Furina": "Justice",
+  "Chevreuse": "Order",
+  "Navia": "Equity",
+  "Gaming": "Prosperity",
+  "Xianyun": "Gold",
+  "Chiori": "Light",
+  "Sigewinne": "Equity",
+  "Arlecchino": "Order",
+  "Sethos": "Praxis",
+  "Clorinde": "Justice",
+  "Emilie": "Order",
+  "Kachina": "Conflict",
+  "Kinich": "Kindling",
+  "Mualani": "Contention",
+  "Xilonen": "Kindling",
+  "Chasca": "Conflict",
+  "Ororon": "Kindling",
+  "Mavuika": "Contention",
+  "Citlali": "Kindling",
+  "Lan Yan": "Diligence",
+  "Yumemizuki Mizuki": "Transience",
+  "Iansan": "Contention",
+  "Varesa": "Conflict",
+  "Escoffier": "Justice",
+  "Ifa": "Conflict",
+  "Skirk": "Contention",
+  "Dahlia": "Ballad",
+  "Ineffa": "Conflict",
+  "Lauma": "Moonlight",
+  "Flins": "Vagrancy",
+  "Aino": "Elysium",
+  "Nefer": "Elysium",
+  "Durin": "Ballad",
+  "Jahoda": "Vagrancy",
+  "Columbina": "Moonlight",
+  "Zibai": "Gold",
+  "Illuga": "Elysium",
+  "Varka": "Freedom",
+  "Lohen": "Resistance",
+  "Linnea": "Vagrancy",
+  "Nicole": "Elysium",
+  "Prune": "Resistance",
+  "Sandrone": "Vagrancy",
+  "Mitya": "Charity",
+  "Valeriy": "Glory",
+  "Vodyanitsa": "Fortitude",
+  "Vesna": "Glory",
+  "Danica": "Glory",
+  "Alyosha": "Fortitude",
+  "Anastasya": "Charity",
+  "Odette": "Charity"
+};
+const FARM_TRAVELER_BOOKS = {
+  "anemo": ["Freedom", "Resistance", "Ballad"],
+  "geo": ["Prosperity", "Diligence", "Gold"],
+  "electro": ["Transience", "Elegance", "Light"],
+  "dendro": ["Admonition", "Ingenuity", "Praxis"],
+  "hydro": ["Equity", "Justice", "Order"],
+  "pyro": ["Contention", "Kindling", "Conflict"],
+  "cryo": ["Charity", "Fortitude", "Glory"]
+};
+const FARM_WEAPON_SERIES = {
+  11101: "Decarabian",
+  11201: "Decarabian",
+  11301: "Decarabian",
+  11302: "Boreal Wolf",
+  11303: "Dandelion Gladiator",
+  11304: "Guyun",
+  11305: "Mist Veiled",
+  11306: "Aerosiderite",
+  11401: "Decarabian",
+  11402: "Boreal Wolf",
+  11403: "Dandelion Gladiator",
+  11404: "Decarabian",
+  11405: "Guyun",
+  11406: "Mist Veiled",
+  11407: "Aerosiderite",
+  11408: "Guyun",
+  11409: "Boreal Wolf",
+  11410: "Decarabian",
+  11412: "Boreal Wolf",
+  11413: "Dandelion Gladiator",
+  11414: "Distant Sea",
+  11415: "Decarabian",
+  11416: "Mask",
+  11417: "Forest Dew",
+  11418: "Forest Dew",
+  11422: "Narukami",
+  11424: "Decarabian",
+  11425: "Pure Sacred Dewdrop",
+  11426: "Ancient Chord",
+  11427: "Pure Sacred Dewdrop",
+  11428: "Ancient Chord",
+  11430: "Blazing Heart",
+  11431: "Blazing Heart",
+  11432: "Sacred Lord",
+  11433: "Artful Device",
+  11434: "Far-North Scions",
+  11435: "Blazing Heart",
+  11436: "Pale Star Army",
+  11437: "Cellared Nectar",
+  11438: "Aerosiderite",
+  11501: "Decarabian",
+  11502: "Boreal Wolf",
+  11503: "Dandelion Gladiator",
+  11504: "Guyun",
+  11505: "Mist Veiled",
+  11509: "Distant Sea",
+  11510: "Narukami",
+  11511: "Forest Dew",
+  11512: "Forest Dew",
+  11513: "Pure Sacred Dewdrop",
+  11514: "Distant Sea",
+  11515: "Ancient Chord",
+  11516: "Night-Wind",
+  11517: "Night-Wind",
+  11518: "Decarabian",
+  11519: "Aerosiderite",
+  11520: "Cellared Nectar",
+  11522: "Pale Star Army",
+  12101: "Boreal Wolf",
+  12201: "Boreal Wolf",
+  12301: "Decarabian",
+  12302: "Boreal Wolf",
+  12303: "Dandelion Gladiator",
+  12305: "Mist Veiled",
+  12306: "Aerosiderite",
+  12401: "Dandelion Gladiator",
+  12402: "Decarabian",
+  12403: "Boreal Wolf",
+  12404: "Dandelion Gladiator",
+  12405: "Mist Veiled",
+  12406: "Aerosiderite",
+  12407: "Guyun",
+  12408: "Mist Veiled",
+  12409: "Aerosiderite",
+  12410: "Guyun",
+  12411: "Decarabian",
+  12412: "Aerosiderite",
+  12414: "Narukami",
+  12415: "Scorching Might",
+  12416: "Distant Sea",
+  12417: "Forest Dew",
+  12418: "Dandelion Gladiator",
+  12424: "Oasis Garden",
+  12425: "Pristine Sea",
+  12426: "Pristine Sea",
+  12427: "Pristine Sea",
+  12430: "Night-Wind",
+  12431: "Blazing Heart",
+  12432: "Sacred Lord",
+  12433: "Far-North Scions",
+  12435: "Pure Sacred Dewdrop",
+  12436: "Pale Star Army",
+  12438: "Blazing Heart",
+  12501: "Boreal Wolf",
+  12502: "Dandelion Gladiator",
+  12503: "Decarabian",
+  12504: "Mist Veiled",
+  12510: "Narukami",
+  12511: "Scorching Might",
+  12512: "Ancient Chord",
+  12513: "Sacred Lord",
+  12514: "Blazing Heart",
+  12515: "Boreal Wolf",
+  12516: "Far-North Scions",
+  12517: "Pale Star Army",
+  13101: "Dandelion Gladiator",
+  13201: "Dandelion Gladiator",
+  13301: "Guyun",
+  13302: "Mist Veiled",
+  13303: "Aerosiderite",
+  13401: "Mist Veiled",
+  13402: "Aerosiderite",
+  13403: "Guyun",
+  13404: "Mist Veiled",
+  13405: "Boreal Wolf",
+  13406: "Aerosiderite",
+  13407: "Dandelion Gladiator",
+  13408: "Mist Veiled",
+  13409: "Boreal Wolf",
+  13414: "Mask",
+  13415: "Mask",
+  13416: "Mask",
+  13417: "Oasis Garden",
+  13419: "Boreal Wolf",
+  13424: "Pristine Sea",
+  13425: "Pristine Sea",
+  13426: "Forest Dew",
+  13427: "Ancient Chord",
+  13430: "Sacred Lord",
+  13431: "Sacred Lord",
+  13432: "Mask",
+  13433: "Long Night Flint",
+  13434: "Long Night Flint",
+  13435: "Cellared Nectar",
+  13436: "Frost Emperor",
+  13501: "Aerosiderite",
+  13502: "Dandelion Gladiator",
+  13504: "Aerosiderite",
+  13505: "Guyun",
+  13507: "Mist Veiled",
+  13509: "Mask",
+  13511: "Oasis Garden",
+  13512: "Pristine Sea",
+  13513: "Pristine Sea",
+  13514: "Pure Sacred Dewdrop",
+  13515: "Blazing Heart",
+  13516: "Long Night Flint",
+  13517: "Decarabian",
+  14101: "Decarabian",
+  14201: "Decarabian",
+  14301: "Decarabian",
+  14302: "Boreal Wolf",
+  14303: "Dandelion Gladiator",
+  14304: "Guyun",
+  14305: "Mist Veiled",
+  14401: "Decarabian",
+  14402: "Boreal Wolf",
+  14403: "Dandelion Gladiator",
+  14404: "Decarabian",
+  14405: "Guyun",
+  14406: "Mist Veiled",
+  14407: "Aerosiderite",
+  14408: "Guyun",
+  14409: "Mist Veiled",
+  14410: "Boreal Wolf",
+  14412: "Dandelion Gladiator",
+  14413: "Boreal Wolf",
+  14414: "Distant Sea",
+  14415: "Distant Sea",
+  14416: "Oasis Garden",
+  14417: "Oasis Garden",
+  14424: "Guyun",
+  14425: "Pure Sacred Dewdrop",
+  14426: "Boreal Wolf",
+  14427: "Night-Wind",
+  14430: "Blazing Heart",
+  14431: "Sacred Lord",
+  14432: "Far-North Scions",
+  14433: "Artful Device",
+  14434: "Artful Device",
+  14435: "Forest Dew",
+  14436: "Pale Star Army",
+  14437: "Frost Emperor",
+  14501: "Boreal Wolf",
+  14502: "Dandelion Gladiator",
+  14504: "Aerosiderite",
+  14505: "Guyun",
+  14506: "Distant Sea",
+  14509: "Mask",
+  14511: "Oasis Garden",
+  14512: "Scorching Might",
+  14513: "Pristine Sea",
+  14514: "Pure Sacred Dewdrop",
+  14515: "Mist Veiled",
+  14516: "Blazing Heart",
+  14517: "Sacred Lord",
+  14518: "Narukami",
+  14519: "Sacred Lord",
+  14520: "Artful Device",
+  14521: "Oasis Garden",
+  14522: "Far-North Scions",
+  14523: "Artful Device",
+  14524: "Cellared Nectar",
+  14525: "Frost Emperor",
+  15101: "Boreal Wolf",
+  15201: "Boreal Wolf",
+  15301: "Decarabian",
+  15302: "Boreal Wolf",
+  15303: "Dandelion Gladiator",
+  15304: "Guyun",
+  15305: "Mist Veiled",
+  15401: "Dandelion Gladiator",
+  15402: "Decarabian",
+  15403: "Boreal Wolf",
+  15404: "Dandelion Gladiator",
+  15405: "Guyun",
+  15406: "Mist Veiled",
+  15407: "Aerosiderite",
+  15408: "Guyun",
+  15409: "Decarabian",
+  15410: "Dandelion Gladiator",
+  15411: "Aerosiderite",
+  15412: "Decarabian",
+  15413: "Dandelion Gladiator",
+  15414: "Narukami",
+  15415: "Narukami",
+  15416: "Narukami",
+  15417: "Scorching Might",
+  15418: "Scorching Might",
+  15419: "Forest Dew",
+  15424: "Scorching Might",
+  15425: "Ancient Chord",
+  15426: "Aerosiderite",
+  15427: "Ancient Chord",
+  15430: "Night-Wind",
+  15431: "Night-Wind",
+  15432: "Ancient Chord",
+  15433: "Long Night Flint",
+  15434: "Night-Wind",
+  15435: "Aerosiderite",
+  15436: "Pale Star Army",
+  15437: "Frost Emperor",
+  15501: "Boreal Wolf",
+  15502: "Dandelion Gladiator",
+  15503: "Boreal Wolf",
+  15507: "Mask",
+  15508: "Guyun",
+  15509: "Narukami",
+  15511: "Scorching Might",
+  15512: "Ancient Chord",
+  15513: "Pure Sacred Dewdrop",
+  15514: "Night-Wind",
+  15515: "Dandelion Gladiator",
+  15516: "Long Night Flint",
+  15517: "Frost Emperor"
+};
+const FARM_WEAPON_SERIES_NAME = {
+  "Dull Blade": "Decarabian",
+  "Silver Sword": "Decarabian",
+  "Cool Steel": "Decarabian",
+  "Harbinger of Dawn": "Boreal Wolf",
+  "Traveler's Handy Sword": "Dandelion Gladiator",
+  "Dark Iron Sword": "Guyun",
+  "Fillet Blade": "Mist Veiled",
+  "Skyrider Sword": "Aerosiderite",
+  "Favonius Sword": "Decarabian",
+  "The Flute": "Boreal Wolf",
+  "Sacrificial Sword": "Dandelion Gladiator",
+  "Royal Longsword": "Decarabian",
+  "Lion's Roar": "Guyun",
+  "Prototype Rancour": "Mist Veiled",
+  "Iron Sting": "Aerosiderite",
+  "Blackcliff Longsword": "Guyun",
+  "The Black Sword": "Boreal Wolf",
+  "The Alley Flash": "Decarabian",
+  "Sword of Descension": "Boreal Wolf",
+  "Festering Desire": "Dandelion Gladiator",
+  "Amenoma Kageuchi": "Distant Sea",
+  "Cinnabar Spindle": "Decarabian",
+  "Kagotsurube Isshin": "Mask",
+  "Sapwood Blade": "Forest Dew",
+  "Xiphos' Moonlight": "Forest Dew",
+  "Toukabou Shigure": "Narukami",
+  "Wolf-Fang": "Decarabian",
+  "Finale of the Deep": "Pure Sacred Dewdrop",
+  "Fleuve Cendre Ferryman": "Ancient Chord",
+  "The Dockhand's Assistant": "Pure Sacred Dewdrop",
+  "Sword of Narzissenkreuz": "Ancient Chord",
+  "Sturdy Bone": "Blazing Heart",
+  "Flute of Ezpitzal": "Blazing Heart",
+  "Calamity of Eshu": "Sacred Lord",
+  "Serenity's Call": "Artful Device",
+  "Moonweaver's Dawn": "Far-North Scions",
+  "Heretic's Molten Blade": "Blazing Heart",
+  "Emberwell": "Pale Star Army",
+  "New Bough": "Cellared Nectar",
+  "Silver Light": "Aerosiderite",
+  "Aquila Favonia": "Decarabian",
+  "Skyward Blade": "Boreal Wolf",
+  "Freedom-Sworn": "Dandelion Gladiator",
+  "Summit Shaper": "Guyun",
+  "Primordial Jade Cutter": "Mist Veiled",
+  "Mistsplitter Reforged": "Distant Sea",
+  "Haran Geppaku Futsu": "Narukami",
+  "Key of Khaj-Nisut": "Forest Dew",
+  "Light of Foliar Incision": "Forest Dew",
+  "Splendor of Tranquil Waters": "Pure Sacred Dewdrop",
+  "Uraku Misugiri": "Distant Sea",
+  "Absolution": "Ancient Chord",
+  "Peak Patrol Song": "Night-Wind",
+  "Azurelight": "Night-Wind",
+  "Athame Artis": "Decarabian",
+  "Lightbearing Moonshard": "Aerosiderite",
+  "Whitelake Frostfeather": "Cellared Nectar",
+  "Beyond the Chrysalis": "Pale Star Army",
+  "Waster Greatsword": "Boreal Wolf",
+  "Old Merc's Pal": "Boreal Wolf",
+  "Ferrous Shadow": "Decarabian",
+  "Bloodtainted Greatsword": "Boreal Wolf",
+  "White Iron Greatsword": "Dandelion Gladiator",
+  "Debate Club": "Mist Veiled",
+  "Skyrider Greatsword": "Aerosiderite",
+  "Favonius Greatsword": "Dandelion Gladiator",
+  "The Bell": "Decarabian",
+  "Sacrificial Greatsword": "Boreal Wolf",
+  "Royal Greatsword": "Dandelion Gladiator",
+  "Rainslasher": "Mist Veiled",
+  "Prototype Archaic": "Aerosiderite",
+  "Whiteblind": "Guyun",
+  "Blackcliff Slasher": "Mist Veiled",
+  "Serpent Spine": "Aerosiderite",
+  "Lithic Blade": "Guyun",
+  "Snow-Tombed Starsilver": "Decarabian",
+  "Luxurious Sea-Lord": "Aerosiderite",
+  "Katsuragikiri Nagamasa": "Narukami",
+  "Makhaira Aquamarine": "Scorching Might",
+  "Akuoumaru": "Distant Sea",
+  "Forest Regalia": "Forest Dew",
+  "Mailed Flower": "Dandelion Gladiator",
+  "Talking Stick": "Oasis Garden",
+  "Tidal Shadow": "Pristine Sea",
+  "\"Ultimate Overlord's Mega Magic Sword\"": "Pristine Sea",
+  "Portable Power Saw": "Pristine Sea",
+  "Fruitful Hook": "Night-Wind",
+  "Earth Shaker": "Blazing Heart",
+  "Flame-Forged Insight": "Sacred Lord",
+  "Master Key": "Far-North Scions",
+  "Forged by the Golden Melody": "Pure Sacred Dewdrop",
+  "Blade of Atonement": "Pale Star Army",
+  "Blazing Lionfang": "Blazing Heart",
+  "Skyward Pride": "Boreal Wolf",
+  "Wolf's Gravestone": "Dandelion Gladiator",
+  "Song of Broken Pines": "Decarabian",
+  "The Unforged": "Mist Veiled",
+  "Redhorn Stonethresher": "Narukami",
+  "Beacon of the Reed Sea": "Scorching Might",
+  "Verdict": "Ancient Chord",
+  "Fang of the Mountain King": "Sacred Lord",
+  "A Thousand Blazing Suns": "Blazing Heart",
+  "Gest of the Mighty Wolf": "Boreal Wolf",
+  "A Teaspoon of Transcendence": "Far-North Scions",
+  "Torrents of Spring": "Pale Star Army",
+  "Beginner's Protector": "Dandelion Gladiator",
+  "Iron Point": "Dandelion Gladiator",
+  "White Tassel": "Guyun",
+  "Halberd": "Mist Veiled",
+  "Black Tassel": "Aerosiderite",
+  "Dragon's Bane": "Mist Veiled",
+  "Prototype Starglitter": "Aerosiderite",
+  "Crescent Pike": "Guyun",
+  "Blackcliff Pole": "Mist Veiled",
+  "Deathmatch": "Boreal Wolf",
+  "Lithic Spear": "Aerosiderite",
+  "Favonius Lance": "Dandelion Gladiator",
+  "Royal Spear": "Mist Veiled",
+  "Dragonspine Spear": "Boreal Wolf",
+  "Kitain Cross Spear": "Mask",
+  "\"The Catch\"": "Mask",
+  "Wavebreaker's Fin": "Mask",
+  "Moonpiercer": "Oasis Garden",
+  "Missive Windspear": "Boreal Wolf",
+  "Ballad of the Fjords": "Pristine Sea",
+  "Rightful Reward": "Pristine Sea",
+  "Dialogues of the Desert Sages": "Forest Dew",
+  "Prospector's Drill": "Ancient Chord",
+  "Mountain-Bracing Bolt": "Sacred Lord",
+  "Footprint of the Rainbow": "Sacred Lord",
+  "Tamayuratei no Ohanashi": "Mask",
+  "Prospector's Shovel": "Long Night Flint",
+  "Sacrificer's Staff": "Long Night Flint",
+  "Frostbreath": "Cellared Nectar",
+  "Song of the Vigil": "Frost Emperor",
+  "Staff of Homa": "Aerosiderite",
+  "Skyward Spine": "Dandelion Gladiator",
+  "Vortex Vanquisher": "Aerosiderite",
+  "Primordial Jade Winged-Spear": "Guyun",
+  "Calamity Queller": "Mist Veiled",
+  "Engulfing Lightning": "Mask",
+  "Staff of the Scarlet Sands": "Oasis Garden",
+  "Crimson Moon's Semblance": "Pristine Sea",
+  "Lumidouce Elegy": "Pristine Sea",
+  "Symphonist of Scents": "Pure Sacred Dewdrop",
+  "Fractured Halo": "Blazing Heart",
+  "Bloodsoaked Ruins": "Long Night Flint",
+  "Disaster and Remorse": "Decarabian",
+  "Apprentice's Notes": "Decarabian",
+  "Pocket Grimoire": "Decarabian",
+  "Magic Guide": "Decarabian",
+  "Thrilling Tales of Dragon Slayers": "Boreal Wolf",
+  "Otherworldly Story": "Dandelion Gladiator",
+  "Emerald Orb": "Guyun",
+  "Twin Nephrite": "Mist Veiled",
+  "Favonius Codex": "Decarabian",
+  "The Widsith": "Boreal Wolf",
+  "Sacrificial Fragments": "Dandelion Gladiator",
+  "Royal Grimoire": "Decarabian",
+  "Solar Pearl": "Guyun",
+  "Prototype Amber": "Mist Veiled",
+  "Mappa Mare": "Aerosiderite",
+  "Blackcliff Agate": "Guyun",
+  "Eye of Perception": "Mist Veiled",
+  "Wine and Song": "Boreal Wolf",
+  "Frostbearer": "Dandelion Gladiator",
+  "Dodoco Tales": "Boreal Wolf",
+  "Hakushin Ring": "Distant Sea",
+  "Oathsworn Eye": "Distant Sea",
+  "Wandering Evenstar": "Oasis Garden",
+  "Fruit of Fulfillment": "Oasis Garden",
+  "Sacrificial Jade": "Guyun",
+  "Flowing Purity": "Pure Sacred Dewdrop",
+  "Ballad of the Boundless Blue": "Boreal Wolf",
+  "Ash-Graven Drinking Horn": "Night-Wind",
+  "Waveriding Whirl": "Blazing Heart",
+  "Ring of Yaxche": "Sacred Lord",
+  "Etherlight Spindlelute": "Far-North Scions",
+  "Blackmarrow Lantern": "Artful Device",
+  "Dawning Frost": "Artful Device",
+  "Clash of Kings": "Forest Dew",
+  "Echoes of the Heart": "Pale Star Army",
+  "Winter's Heavy Heart": "Frost Emperor",
+  "Skyward Atlas": "Boreal Wolf",
+  "Lost Prayer to the Sacred Winds": "Dandelion Gladiator",
+  "Memory of Dust": "Aerosiderite",
+  "Jadefall's Splendor": "Guyun",
+  "Everlasting Moonglow": "Distant Sea",
+  "Kagura's Verity": "Mask",
+  "A Thousand Floating Dreams": "Oasis Garden",
+  "Tulaytullah's Remembrance": "Scorching Might",
+  "Cashflow Supervision": "Pristine Sea",
+  "Tome of the Eternal Flow": "Pure Sacred Dewdrop",
+  "Crane's Echoing Call": "Mist Veiled",
+  "Surf's Up": "Blazing Heart",
+  "Starcaller's Watch": "Sacred Lord",
+  "Sunny Morning Sleep-In": "Narukami",
+  "Vivid Notions": "Sacred Lord",
+  "Nightweaver's Looking Glass": "Artful Device",
+  "Reliquary of Truth": "Oasis Garden",
+  "Nocturne's Curtain Call": "Far-North Scions",
+  "Angelos' Heptades": "Artful Device",
+  "Hymn of the Maelstrom": "Cellared Nectar",
+  "Starsealed Edict": "Frost Emperor",
+  "Hunter's Bow": "Boreal Wolf",
+  "Seasoned Hunter's Bow": "Boreal Wolf",
+  "Raven Bow": "Decarabian",
+  "Sharpshooter's Oath": "Boreal Wolf",
+  "Recurve Bow": "Dandelion Gladiator",
+  "Slingshot": "Guyun",
+  "Messenger": "Mist Veiled",
+  "Favonius Warbow": "Dandelion Gladiator",
+  "The Stringless": "Decarabian",
+  "Sacrificial Bow": "Boreal Wolf",
+  "Royal Bow": "Dandelion Gladiator",
+  "Rust": "Guyun",
+  "Prototype Crescent": "Mist Veiled",
+  "Compound Bow": "Aerosiderite",
+  "Blackcliff Warbow": "Guyun",
+  "The Viridescent Hunt": "Decarabian",
+  "Alley Hunter": "Dandelion Gladiator",
+  "Fading Twilight": "Aerosiderite",
+  "Mitternachts Waltz": "Decarabian",
+  "Windblume Ode": "Dandelion Gladiator",
+  "Hamayumi": "Narukami",
+  "Predator": "Narukami",
+  "Mouun's Moon": "Narukami",
+  "King's Squire": "Scorching Might",
+  "End of the Line": "Scorching Might",
+  "Ibis Piercer": "Forest Dew",
+  "Scion of the Blazing Sun": "Scorching Might",
+  "Song of Stillness": "Ancient Chord",
+  "Cloudforged": "Aerosiderite",
+  "Range Gauge": "Ancient Chord",
+  "Flower-Wreathed Feathers": "Night-Wind",
+  "Chain Breaker": "Night-Wind",
+  "Sequence of Solitude": "Ancient Chord",
+  "Snare Hook": "Long Night Flint",
+  "Rainbow Serpent's Rain Bow": "Night-Wind",
+  "Jade Vista": "Aerosiderite",
+  "Covenant of Frost and Snow": "Pale Star Army",
+  "Breezeborne Refrain": "Frost Emperor",
+  "Skyward Harp": "Boreal Wolf",
+  "Amos' Bow": "Dandelion Gladiator",
+  "Elegy for the End": "Boreal Wolf",
+  "Polar Star": "Mask",
+  "Aqua Simulacra": "Guyun",
+  "Thundering Pulse": "Narukami",
+  "Hunter's Path": "Scorching Might",
+  "The First Great Magic": "Ancient Chord",
+  "Silvershower Heartstrings": "Pure Sacred Dewdrop",
+  "Astral Vulture's Crimson Plumage": "Night-Wind",
+  "The Daybreak Chronicles": "Dandelion Gladiator",
+  "Golden Frostbound Oath": "Long Night Flint",
+  "Silverdawn": "Frost Emperor"
+};
+
 const farm = {
   overlay: null,
   dialog: null,
@@ -205,6 +994,8 @@ const farm = {
   parametricAt: 0,
   inventory: null,
   calc: null,
+  week: null,
+  notice: null,
   resinGoalFromCalc: 0,
   timer: null,
   lastDay: -1
@@ -499,6 +1290,240 @@ function farmWeeklyDiscount(claimed) {
   return { claimed: count, discountedLeft, spent, nextCost };
 }
 
+function farmDefaultWeek() {
+  return { talent: 0, weapon: 0, world: 0, leyMora: 0, leyExp: 0, artifacts: 0, fragile: 0, transient: 0, condensed: true };
+}
+
+function farmSanitizeWeek(value) {
+  const base = farmDefaultWeek();
+  if (!value || typeof value !== 'object') return base;
+  return {
+    talent: farmInt(value.talent, 0, 9999),
+    weapon: farmInt(value.weapon, 0, 9999),
+    world: farmInt(value.world, 0, 9999),
+    leyMora: farmInt(value.leyMora, 0, 9999),
+    leyExp: farmInt(value.leyExp, 0, 9999),
+    artifacts: farmInt(value.artifacts, 0, 9999),
+    fragile: farmInt(value.fragile, 0, 999),
+    transient: farmInt(value.transient, 0, 999),
+    condensed: value.condensed !== false
+  };
+}
+
+function farmWeeklyBudget(input, claimed, now, serverId) {
+  const week = farmSanitizeWeek(input);
+  const bosses = farmWeeklyDiscount(claimed);
+  const bonus = (week.fragile + week.transient) * 60;
+  const budget = FARM_WEEKLY_NATURAL + bonus;
+  const allocated = week.talent + week.weapon + week.world + week.leyMora + week.leyExp + week.artifacts;
+  const spent = bosses.spent + allocated;
+  const remaining = budget - spent;
+  const condensedResin = week.talent + week.weapon + week.artifacts;
+  const condensedCrafts = condensedResin > 0 ? Math.ceil(condensedResin / 40) : 0;
+  const stamp = now == null ? Date.now() : now;
+  const daysLeft = Math.max(1, Math.ceil(farmNextResetMs(stamp, serverId, true) / 86400000));
+  return {
+    natural: FARM_WEEKLY_NATURAL,
+    bonus,
+    budget,
+    bosses,
+    allocated,
+    spent,
+    remaining,
+    over: remaining < 0,
+    condensed: week.condensed,
+    condensedResin,
+    condensedCrafts,
+    talentRuns20: Math.ceil(week.talent / FARM_DOMAIN_RESIN) || 0,
+    talentRuns40: Math.ceil(week.talent / 40) || 0,
+    weaponRuns20: Math.ceil(week.weapon / FARM_DOMAIN_RESIN) || 0,
+    weaponRuns40: Math.ceil(week.weapon / 40) || 0,
+    worldRuns: Math.ceil(week.world / FARM_BOSS_RESIN) || 0,
+    leyMoraRuns: Math.ceil(week.leyMora / FARM_DOMAIN_RESIN) || 0,
+    leyExpRuns: Math.ceil(week.leyExp / FARM_DOMAIN_RESIN) || 0,
+    artifactRuns20: Math.ceil(week.artifacts / FARM_DOMAIN_RESIN) || 0,
+    artifactRuns40: Math.ceil(week.artifacts / 40) || 0,
+    dailyPace: budget / 7,
+    daysLeft,
+    remainingPace: remaining / daysLeft,
+    week
+  };
+}
+
+function farmSeriesPin(kind, label) {
+  for (let regionIndex = 0; regionIndex < FARM_REGIONS.length; regionIndex += 1) {
+    const region = FARM_REGIONS[regionIndex];
+    const list = kind === 'w' ? region.weapons : region.books;
+    const group = list.indexOf(label);
+    if (group >= 0) return farmPinId(kind, region.name, group);
+  }
+  return '';
+}
+
+function farmNormalizeName(value) {
+  return String(value || '').replace(/["']/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function farmEnglishFromStore(hash, store) {
+  const table = store && store.loc ? store.loc.en : null;
+  const value = table && hash !== undefined && hash !== null ? table[String(hash)] : null;
+  return typeof value === 'string' ? value : '';
+}
+
+function farmCharacterEnglishName(character, store) {
+  if (!character) return '';
+  const english = farmEnglishFromStore(character.NameTextMapHash, store);
+  if (english) return english;
+  const raw = String(character.SideIconName || '').replace('UI_AvatarIcon_Side_', '');
+  return FARM_NAME_FIX[raw] || raw;
+}
+
+function farmBooksFromCodex(codex) {
+  const found = [];
+  const items = codex && codex.items && typeof codex.items === 'object' ? Object.values(codex.items) : [];
+  items.forEach((item) => {
+    const name = item && typeof item.name === 'string' ? item.name : '';
+    const match = /(?:Teachings of|Guide to|Philosophies of) ([A-Za-z][A-Za-z\- ]{1,40})$/.exec(name);
+    if (!match) return;
+    const book = match[1];
+    if (farmSeriesPin('t', book) && !found.includes(book)) found.push(book);
+  });
+  return found;
+}
+
+function farmTravelerElement(entry) {
+  const depot = entry && (entry.skillDepotId || entry.depot);
+  if (depot && FARM_TRAVELER_DEPOTS[depot]) return FARM_TRAVELER_DEPOTS[depot];
+  const element = String((entry && (entry.element || entry.travelerElement)) || '').toLowerCase();
+  if (FARM_TRAVELER_BOOKS[element]) return element;
+  const aliases = { wind: 'anemo', rock: 'geo', electric: 'electro', grass: 'dendro', water: 'hydro', fire: 'pyro', ice: 'cryo' };
+  return aliases[element] || '';
+}
+
+function farmLookupCharacterBooks(entry, store) {
+  const avatarId = Number(entry && (entry.avatarId || entry.id));
+  if (FARM_TRAVELER_IDS[avatarId] || farmNormalizeName(entry && entry.name) === 'Traveler') {
+    const element = farmTravelerElement(entry);
+    return element ? FARM_TRAVELER_BOOKS[element].slice() : [];
+  }
+  if (FARM_CHAR_BOOKS[avatarId]) return [FARM_CHAR_BOOKS[avatarId]];
+  const name = farmNormalizeName(entry && entry.name);
+  if (name && FARM_CHAR_BOOKS_NAME[name]) return [FARM_CHAR_BOOKS_NAME[name]];
+  if (store && store.characters && store.characters[avatarId]) {
+    const english = farmCharacterEnglishName(store.characters[avatarId], store);
+    if (english && FARM_CHAR_BOOKS_NAME[english]) return [FARM_CHAR_BOOKS_NAME[english]];
+  }
+  if (entry && entry.codex) return farmBooksFromCodex(entry.codex);
+  return [];
+}
+
+function farmLookupWeaponSeries(entry) {
+  const itemId = Number(entry && (entry.itemId || entry.id));
+  if (itemId && FARM_WEAPON_SERIES[itemId]) return FARM_WEAPON_SERIES[itemId];
+  const name = farmNormalizeName(entry && entry.name);
+  if (name && FARM_WEAPON_SERIES_NAME[name]) return FARM_WEAPON_SERIES_NAME[name];
+  return '';
+}
+
+function farmReadShowcase(source) {
+  if (source && typeof source === 'object') {
+    return {
+      loaded: source.loaded !== false,
+      characters: Array.isArray(source.characters) ? source.characters : [],
+      weapons: Array.isArray(source.weapons) ? source.weapons : []
+    };
+  }
+  const last = typeof state !== 'undefined' ? state.last : null;
+  if (!last || !last.data || !last.data.playerInfo) return { loaded: false, characters: [], weapons: [] };
+  const data = last.data;
+  const store = last.store || {};
+  const shown = Array.isArray(data.playerInfo.showAvatarInfoList) ? data.playerInfo.showAvatarInfoList : [];
+  const detailsList = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
+  const characters = shown.map((avatar) => {
+    const details = detailsList.find((item) => String(item.avatarId) === String(avatar.avatarId)) || {};
+    const character = (typeof resolveCharacter === 'function' ? resolveCharacter(store, avatar.avatarId, details.skillDepotId) : null) || (store.characters && store.characters[avatar.avatarId]) || null;
+    return {
+      avatarId: avatar.avatarId,
+      skillDepotId: details.skillDepotId || avatar.skillDepotId,
+      name: farmCharacterEnglishName(character, store) || String(avatar.avatarId),
+      element: character && character.Element
+    };
+  });
+  const weapons = [];
+  detailsList.forEach((details) => {
+    const item = (details.equipList || []).find((entry) => entry && entry.flat && entry.flat.itemType === 'ITEM_WEAPON');
+    if (!item) return;
+    const hash = item.flat.nameTextMapHash !== undefined ? item.flat.nameTextMapHash : item.flat.nameTextHashMap;
+    weapons.push({
+      itemId: item.itemId,
+      name: farmEnglishFromStore(hash, store) || farmNormalizeName(item.flat.icon) || String(item.itemId || '')
+    });
+  });
+  return { loaded: true, characters, weapons };
+}
+
+function farmShowcasePins(source) {
+  const snapshot = farmReadShowcase(source);
+  if (!snapshot.loaded) {
+    return { loaded: false, empty: true, pins: [], mapped: [], skipped: [], messagePl: 'Najpierw wczytaj profil gracza (UID), potem przypnij domeny z gabloty.', messageEn: 'Load a player profile (UID) first, then pin domains from the showcase.' };
+  }
+  if (!snapshot.characters.length && !snapshot.weapons.length) {
+    return { loaded: true, empty: true, pins: [], mapped: [], skipped: [], messagePl: 'Gablota jest pusta — nie ma postaci ani broni do przypięcia.', messageEn: 'The showcase is empty — there are no characters or weapons to pin.' };
+  }
+  const pins = [];
+  const mapped = [];
+  const skipped = [];
+  snapshot.characters.forEach((character) => {
+    const books = farmLookupCharacterBooks(character, source && source.store);
+    const label = character.name || String(character.avatarId || '');
+    if (!books.length) {
+      skipped.push(label || farmText('nieznana postać', 'unknown character'));
+      return;
+    }
+    books.forEach((book) => {
+      const pin = farmSeriesPin('t', book);
+      if (!pin) {
+        skipped.push(label + ' / ' + book);
+        return;
+      }
+      if (!pins.includes(pin)) pins.push(pin);
+      mapped.push({ kind: 't', name: label, series: book, pin });
+    });
+  });
+  snapshot.weapons.forEach((weapon) => {
+    const series = farmLookupWeaponSeries(weapon);
+    const label = weapon.name || String(weapon.itemId || '');
+    const pin = series ? farmSeriesPin('w', series) : '';
+    if (!pin) {
+      skipped.push(label || farmText('nieznana broń', 'unknown weapon'));
+      return;
+    }
+    if (!pins.includes(pin)) pins.push(pin);
+    mapped.push({ kind: 'w', name: label, series, pin });
+  });
+  const skippedText = skipped.length ? skipped.slice(0, 8).join(', ') + (skipped.length > 8 ? '…' : '') : '';
+  let messagePl = pins.length ? 'Przypięto ' + pins.length + ' serii z profilu.' : 'Nie udało się dopasować domen z tej gabloty.';
+  let messageEn = pins.length ? 'Pinned ' + pins.length + ' series from the showcase.' : 'No domains could be matched from this showcase.';
+  if (skippedText) {
+    messagePl += ' Pominięto: ' + skippedText + '.';
+    messageEn += ' Skipped: ' + skippedText + '.';
+  }
+  return { loaded: true, empty: false, pins, mapped, skipped, messagePl, messageEn };
+}
+
+function farmApplyShowcasePins(source) {
+  const result = farmShowcasePins(source);
+  if (result.pins.length) {
+    result.pins.forEach((id) => {
+      if (!farm.pins.includes(id)) farm.pins = farm.pins.concat(id);
+    });
+    farm.pins = farmSanitizePins(farm.pins);
+    farmSavePins();
+  }
+  farm.notice = { kind: result.pins.length ? 'ok' : 'warn', pl: result.messagePl, en: result.messageEn };
+  return result;
+}
+
 function farmTimerState(startedAt, duration, now) {
   const start = Number(startedAt) || 0;
   if (start <= 0) return { ready: true, left: 0, doneAt: 0 };
@@ -615,6 +1640,7 @@ function farmLoadState() {
   farm.parametricAt = Number(loadSetting('farmParametric', '0')) || 0;
   farm.inventory = farmSanitizeInventory(typeof loadJsonSetting === 'function' ? loadJsonSetting('farmInventory', null) : null);
   farm.calc = farmSanitizeCalc(typeof loadJsonSetting === 'function' ? loadJsonSetting('farmCalc', null) : null);
+  farm.week = farmSanitizeWeek(typeof loadJsonSetting === 'function' ? loadJsonSetting('farmWeek', null) : null);
 }
 
 function farmSavePins() {
@@ -635,6 +1661,10 @@ function farmSaveInventory() {
 
 function farmSaveCalc() {
   if (typeof saveJsonSetting === 'function') saveJsonSetting('farmCalc', farm.calc);
+}
+
+function farmSaveWeek() {
+  if (typeof saveJsonSetting === 'function') saveJsonSetting('farmWeek', farm.week);
 }
 
 function farmTogglePin(id) {
@@ -668,21 +1698,46 @@ function farmLink(url, text) {
   return link;
 }
 
-function farmOpenMap(name) {
+function farmOpenMap(name, presetId) {
   const clean = String(name || '').replace(/[^A-Za-z0-9 ,'\-().:+&!]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const preset = String(presetId || '').replace(/[^a-z]/g, '').slice(0, 24);
+  if (typeof mapDockOpenPreset === 'function' && preset) {
+    try {
+      farmClose();
+      if (mapDockOpenPreset(preset)) return;
+    } catch (error) {
+      console.warn(error);
+    }
+  }
   if (typeof mapDockOpen === 'function') {
     try {
       farmClose();
       if (typeof dock === 'object' && dock) dock.searchNames = clean;
-      mapDockOpen();
+      mapDockOpen(clean ? 'search' : undefined);
       if (typeof setMapMode === 'function' && clean) setMapMode('search');
       return;
     } catch (error) {
       console.warn(error);
     }
   }
-  const url = farmSafeUrl(clean ? FARM_MAP_SEARCH + encodeURIComponent(clean) : FARM_HOYOLAB_MAP);
-  if (url) window.open(url, '_blank', 'noopener,noreferrer');
+  const fallback = farmSafeUrl(FARM_HOYOLAB_MAP) || farmSafeUrl(clean ? FARM_MAP_SEARCH + encodeURIComponent(clean) : FARM_MAP_HOME);
+  if (fallback && typeof window !== 'undefined' && window.open) window.open(fallback, '_blank', 'noopener,noreferrer');
+}
+
+function farmImportButton() {
+  const button = farmButton('farm-action farm-import', farmText('Przypnij z profilu', 'Import from showcase'));
+  button.addEventListener('click', () => {
+    farmApplyShowcasePins();
+    farmRender();
+  });
+  return button;
+}
+
+function farmNoticeNode() {
+  if (!farm.notice) return null;
+  const node = el('p', farm.notice.kind === 'ok' ? 'farm-ready farm-notice' : 'farm-wait farm-notice', farmText(farm.notice.pl, farm.notice.en));
+  node.setAttribute('role', 'status');
+  return node;
 }
 
 function farmStat(name, value) {
@@ -760,6 +1815,9 @@ function farmTodayCard(day, group) {
   );
   head.append(icon('calendar-days'), label);
   card.append(head);
+  const importRow = el('div', 'farm-import-row');
+  importRow.append(farmImportButton());
+  card.append(importRow);
 
   if (group !== -1) {
     const chips = el('div', 'farm-chips');
@@ -850,7 +1908,11 @@ function farmRenderDomains(day, group) {
     });
     filters.append(button);
   });
-  panel.append(filters, farmTodayCard(day, group));
+  const importBar = el('div', 'farm-import-row');
+  importBar.append(farmImportButton());
+  const notice = farmNoticeNode();
+  if (notice) importBar.append(notice);
+  panel.append(filters, importBar, farmTodayCard(day, group));
 
   if (farm.filter !== 'weapons' && farm.filter !== 'pinned') {
     panel.append(el('h3', 'farm-section-title', farmText('Książki talentów', 'Talent books')));
@@ -912,13 +1974,35 @@ function farmRenderRoutes() {
   const daily = el('section', 'farm-card');
   daily.append(el('h3', 'farm-section-title', farmText('Checklist dnia', 'Daily checklist')));
   FARM_DAILY_TASKS.forEach((task) => {
-    daily.append(farmCheckRow(!!farm.check.daily[task.id], farmText(task.pl, task.en), farmText(task.tipPl, task.tipEn), () => {
+    const row = farmCheckRow(!!farm.check.daily[task.id], farmText(task.pl, task.en), farmText(task.tipPl, task.tipEn), () => {
       farm.check.daily[task.id] = !farm.check.daily[task.id];
       if (!farm.check.daily[task.id]) delete farm.check.daily[task.id];
       farmSaveCheck();
       farmRender();
-    }));
+    });
+    if (task.id === 'artifacts' || task.id === 'ore') {
+      const map = farmButton('farm-action', farmText('Mapa', 'Map'));
+      map.addEventListener('click', (event) => {
+        event.preventDefault();
+        farmOpenMap(task.id === 'ore' ? 'Crystal Chunk' : 'Artifact', task.id === 'ore' ? 'ore' : 'artifacts');
+      });
+      row.append(map);
+    }
+    daily.append(row);
   });
+  const routeMaps = el('div', 'farm-filters');
+  [
+    ['artifacts', farmText('Fodder artefaktów', 'Artifact fodder')],
+    ['ore', farmText('Kryształy i ruda', 'Crystal ore')],
+    ['specialties', farmText('Specjały lokalne', 'Local specialties')],
+    ['bosses', farmText('Bossowie', 'Bosses')],
+    ['domains', farmText('Domeny', 'Domains')]
+  ].forEach(([id, label]) => {
+    const button = farmButton('farm-filter', label);
+    button.addEventListener('click', () => farmOpenMap('', id));
+    routeMaps.append(button);
+  });
+  daily.append(routeMaps);
 
   const weekly = el('section', 'farm-card');
   const claimed = FARM_WEEKLY_BOSSES.filter((boss) => farm.check.weekly[boss.id]).length;
@@ -994,7 +2078,7 @@ function farmRenderRoutes() {
       farmRender();
     });
     const map = farmButton('farm-action', farmText('Mapa', 'Map'));
-    map.addEventListener('click', () => farmOpenMap(item.name));
+    map.addEventListener('click', () => farmOpenMap(item.name, 'specialties'));
     const actions = el('div', 'farm-specialty-actions');
     actions.append(status, collect, map);
     row.append(info, actions);
@@ -1138,7 +2222,71 @@ function farmRenderCalc() {
     'Run estimates assume the highest domain level / WL8 and wiki average drops. Condensed = 40, Fragile and Transient = 60.'
   )));
 
-  panel.append(charCard, weaponCard, books.card, mats.card, gems.card, resinCard);
+  farmRefreshResets();
+  const claimed = FARM_WEEKLY_BOSSES.filter((boss) => farm.check && farm.check.weekly[boss.id]).length;
+  const budget = farmWeeklyBudget(farm.week, claimed, Date.now(), farm.server);
+  const weekCard = el('section', 'farm-card');
+  weekCard.append(el('h3', 'farm-section-title', farmText('Tygodniowy budżet żywicy (1260)', 'Weekly resin budget (1260)')));
+  weekCard.append(el('p', 'farm-note', farmText(
+    'Naturalna żywica: 1260 / tydzień. Bossowie tygodniowi biorą koszt z checklisty (3×30, potem 60). Resztę rozdzielasz poniżej.',
+    'Natural resin: 1260 / week. Weekly bosses use the checklist cost (3×30, then 60). Allocate the rest below.'
+  )));
+  const weekGrid = el('div', 'farm-inv-grid');
+  const weekFields = [
+    ['talent', farmText('Domeny talentów (żywica)', 'Talent domains (resin)'), 0, 9999],
+    ['weapon', farmText('Domeny broni (żywica)', 'Weapon domains (resin)'), 0, 9999],
+    ['world', farmText('Bossowie świata (żywica)', 'World bosses (resin)'), 0, 9999],
+    ['leyMora', farmText('Ley Line: Mora', 'Ley Line: Mora'), 0, 9999],
+    ['leyExp', farmText('Ley Line: EXP', 'Ley Line: EXP'), 0, 9999],
+    ['artifacts', farmText('Domeny artefaktów (żywica)', 'Artifact domains (resin)'), 0, 9999],
+    ['fragile', farmText('Fragile Resin (×60)', 'Fragile Resin (×60)'), 0, 999],
+    ['transient', farmText('Transient Resin (×60)', 'Transient Resin (×60)'), 0, 999]
+  ];
+  weekFields.forEach(([key, label, min, max]) => {
+    weekGrid.append(farmField(label, farmNumberInput(farm.week[key], min, max, (value) => {
+      farm.week[key] = value;
+      farmSaveWeek();
+      farmRender();
+    })));
+  });
+  const condensedToggle = farmButton('farm-filter' + (farm.week.condensed ? ' active' : ''), farm.week.condensed
+    ? farmText('Condensed 40: włączone', 'Condensed 40: on')
+    : farmText('Condensed 40: wyłączone', 'Condensed 40: off'));
+  condensedToggle.setAttribute('aria-pressed', farm.week.condensed ? 'true' : 'false');
+  condensedToggle.addEventListener('click', () => {
+    farm.week.condensed = !farm.week.condensed;
+    farmSaveWeek();
+    farmRender();
+  });
+  weekCard.append(weekGrid, condensedToggle);
+  weekCard.append(
+    farmStat(farmText('Budżet tygodnia', 'Weekly budget'), farmNumber(budget.budget) + farmText(' (naturalna ', ' (natural ') + budget.natural + farmText(' + bonus ', ' + bonus ') + budget.bonus + ')'),
+    farmStat(farmText('Bossowie tygodniowi (z checklisty)', 'Weekly bosses (from checklist)'), budget.bosses.claimed + ' · ' + farmNumber(budget.bosses.spent) + farmText(' żywicy', ' resin')),
+    farmStat(farmText('Przydzielone', 'Allocated'), farmNumber(budget.allocated)),
+    farmStat(farmText('Pozostała żywica tygodnia', 'Remaining weekly resin'), farmNumber(budget.remaining)),
+    farmStat(farmText('Crafty Condensed Resin', 'Condensed Resin crafts'), farmNumber(budget.condensedCrafts)),
+    farmStat(farmText('Tempo dzienne (budżet / 7)', 'Daily pacing (budget / 7)'), budget.dailyPace.toFixed(1)),
+    farmStat(farmText('Tempo z pozostałej żywicy', 'Pace from remaining resin'), Math.max(0, budget.remainingPace).toFixed(1) + farmText(' / dzień · zostało ', ' / day · ') + budget.daysLeft + farmText(' d.', ' d left'))
+  );
+  const runLabel = farm.week.condensed
+    ? farmText('Biegi przy Condensed 40: talenty / broń / artefakty / bossowie świata / ley Mora / ley EXP', 'Runs at Condensed 40: talents / weapons / artifacts / world bosses / ley Mora / ley EXP')
+    : farmText('Biegi przy 20/40: talenty / broń / artefakty / bossowie świata / ley Mora / ley EXP', 'Runs at 20/40: talents / weapons / artifacts / world bosses / ley Mora / ley EXP');
+  weekCard.append(farmStat(runLabel, [
+    farm.week.condensed ? budget.talentRuns40 : budget.talentRuns20,
+    farm.week.condensed ? budget.weaponRuns40 : budget.weaponRuns20,
+    farm.week.condensed ? budget.artifactRuns40 : budget.artifactRuns20,
+    budget.worldRuns,
+    budget.leyMoraRuns,
+    budget.leyExpRuns
+  ].join(' / ')));
+  if (budget.over) {
+    weekCard.append(el('p', 'farm-over', farmText(
+      'Przekroczono budżet tygodnia o ' + farmNumber(Math.abs(budget.remaining)) + ' żywicy. Zmniejsz przydział albo dodaj Fragile / Transient.',
+      'Weekly budget exceeded by ' + farmNumber(Math.abs(budget.remaining)) + ' resin. Lower an allocation or add Fragile / Transient resin.'
+    )));
+  }
+
+  panel.append(weekCard, charCard, weaponCard, books.card, mats.card, gems.card, resinCard);
   return panel;
 }
 
@@ -1244,7 +2392,7 @@ function farmRender() {
 }
 
 function farmLoadKeepUi() {
-  if (!farm.calc) farmLoadState();
+  if (!farm.calc || !farm.week) farmLoadState();
   else farmRefreshResets();
 }
 

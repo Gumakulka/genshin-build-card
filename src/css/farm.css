@@ -71,6 +71,23 @@ body.farm-open {
   filter: drop-shadow(0 0 8px var(--accent));
 }
 
+.farm-import-row {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.farm-notice,
+.farm-over {
+  margin: 0;
+  width: 100%;
+}
+
+.farm-over {
+  color: #ffb4a2;
+  font-weight: 700;
+}
+
 .farm-close,
 .farm-action,
 .farm-filter,
@@ -114,7 +131,8 @@ body.farm-open {
 .farm-field select:focus-visible,
 .farm-toolbar input:focus-visible,
 .farm-toolbar select:focus-visible,
-.farm-check-row input:focus-visible {
+.farm-check-row input:focus-visible,
+.farm-import:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -564,8 +582,20 @@ body.farm-open {
 
   .farm-specialty,
   .farm-stat,
-  .farm-server {
+  .farm-server,
+  .farm-import-row,
+  .farm-check-row {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .farm-import-row {
+    justify-items: stretch;
+  }
+
+  .farm-import,
+  .farm-check-row .farm-action {
+    width: 100%;
+    justify-content: center;
   }
 }
