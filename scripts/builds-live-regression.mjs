@@ -167,7 +167,7 @@ test('hubLiveToBuild maps mains and substats and inherits id, role and weapon fr
 test('hubLiveMerge rejects payloads with fewer than HUB_LIVE_MIN valid names', () => {
   const ctx = loadModule({});
   const api = ctx.__hubLiveApi;
-  assert.equal(ctx.HUB_LIVE_MIN, 20, 'HUB_LIVE_MIN is 20');
+  assert.equal(api.HUB_LIVE_MIN, 20, 'HUB_LIVE_MIN is 20');
   assert.equal(api.hubLiveMerge(validBuilds(19)), 0, '19 valid names is below the minimum');
   assert.equal(Object.keys(ctx.HUB_BUILDS).length, 0, 'nothing merged below the minimum');
   const ctx2 = loadModule({});
@@ -320,7 +320,7 @@ testAsync('a non-ok HTTP status falls back to the cached payload', async () => {
   assert.equal(ctx.warns.length, 1, 'HTTP failure warns once');
   assert.equal(ctx.warns[0][0], 'Live builds unavailable, using the built-in catalogue.', 'warning text');
   assert.equal(ctx.warns[0][1].message, 'HTTP 503', 'status wrapped into an error');
-  assert.deepEqual(plain(ctx.HUB_BUILDS.Kazuha), VALID_ENTRY.slice());
+  assert.deepEqual(plain(ctx.HUB_BUILDS[genName(0)]), VALID_ENTRY.slice());
   assert.equal(Object.keys(ctx.HUB_BUILDS).length, 20, 'cached data applied via fallback');
 });
 
