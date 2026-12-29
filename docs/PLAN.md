@@ -1,0 +1,61 @@
+# Plan prac — genshin-build-card
+
+Kondensat audytów (bezpieczeństwo, forensyka gałęzi, Worker/hub/tools, desktop) zapisany w `docs/agents/`. Plan obejmuje etapy P0–P5; status aktualizowany w toku prac. Konwencja: status `[x]` zrobione, `[~]` w toku, `[ ]` otwarte.
+
+## P0 — Rescue i gałęzie
+
+- [x] P0-a: nic nie kasować z origin — forensyka wykazała, że 14/15 gałęzi `cursor/*` weszła w main treścią; backup to przodek 0-ahead/14-behind. Powrót do tematu po P4. Tag `v1.0.0` i backup zostają.
+- [x] P0-b: `scripts/check.mjs` przechodzi na czystym `main`.
+
+## P1 — Testy
+
+- [ ] T-1: kalkulator talentów — testy `talentTotals` w `scripts/upgrade-planner.mjs` (Mora 1 652 500; książki [3,21,38]; zwykłe [6,22,31]; tygodniowe 6; korona 1; segment 6→7 = [120000,[3,4],[3,4],1,0]; start==end → zero; odwrócony zakres).
+- [ ] T-2: walidacja overlay `src/js/features/builds-live.js` — zero testów.
+- [ ] T-3: `scripts/worker-regression.mjs` parser Game8 `/builds` — brakuje przypadków brzegowych i negatywnych.
+
+## P1b — Worker /builds
+
+- [ ] W-1: dokumentacja trasy `/builds` i pipeline (update-builds.mjs, builds-catalogue.mjs, hub.js, builds-live.js); weryfikacja live albo wprost oznaczone jako niezweryfikowane.
+
+## P2 — Bezpieczeństwo
+
+- [ ] S-1: limit nicka — jeden konstant, jedno miejsce definicji (`core.js` L19 `PLAYER_NICK_MAX = 60` vs 200 w `services/player.js`); weryfikacja maxa Enka na żywo, inaczej 200 + notatka w `docs/DECYZJE.md`.
+- [ ] S-2: konsolidacja allowlist URL (`mapSafeUrl` w `features/map-dock.js` z `farmSafeUrl`).
+- [ ] S-3: W-1 CORS vs deploy — false positive, app na `gumakulka.github.io` pasuje do `ALLOWED_ORIGINS`; C-1 schodowany do Info.
+
+## P2b — Revue bezpieczeństwa Electron
+
+- [ ] E-1: `desktop/` — contextIsolation, nodeIntegration, sandbox, nawigacja, otwieranie linków, CSP okna, zależności.
+- [ ] E-2: przejście `desktop-regression.mjs`.
+
+## P3 — Jakość i architektura
+
+- [ ] Q-1: `ELEMENT_EMOJI` w `constants.js` — legalne ikony jako dane, zostają; czystka emoji w `data/texts.js`, `ui/compare.js`, `features/guide.js`.
+- [ ] Q-2: duplikaty helperów.
+
+## P3b — Sprzątanie repo
+
+- [ ] R-1: `scripts/dev/symbols.mjs` — deklaracje i referencje (JS, HTML, testy, klasy/var CSS, atrybuty `data-*`, nazwy w stringach); usuwać tylko symbole bez referencji; wątpliwe → „do decyzji właściciela”; wynik w `docs/agents/martwy-kod.md`.
+- [ ] R-2: propozycja struktury katalogów (git mv + aktualizacja ścieżek w index.html, package.json, workflow, Electron, testach).
+
+## P3c — Wydajność i a11y
+
+- [ ] A-1: Lighthouse przed/po (desktop + mobile), czas ładowania, liczba żądań, nawigacja klawiaturowa, focus w oknach/menu, kontrast w obu motywach; wyniki w `docs/agents/`.
+
+## P4 — Docs / DX
+
+- [ ] D-1: notatki `docs/agents/` (krótkie), `docs/DECYZJE.md`.
+- [ ] D-2: propozycje feature/innovation — 5–8 krótkich kart (problem gracza, rozwiązanie, potrzebne dane, ryzyko, koszt); sprawdzenie maina najpierw (planer ulepszeń, „co jeśli”, eksport GOOD, katalog buildów) w celu uniknięcia duplikatów.
+
+## P5 — Features
+
+- [ ] F-1: realizacja wybranych kart z P4.
+
+## Zasady
+
+- Czysty HTML/CSS/JS bez frameworka i builda; testy Node dozwolone jako dev-tools.
+- Zewnętrzne assety tylko z pinu na jsDelivr; nowe źródła = zmiana CSP w `index.html`.
+- Bez commit/push bez zgody — lokalne commity na `eng/*` dozwolone, push/PR za zgodą.
+- Zmiany Worker'a wymagają instrukcji wklejenia w Cloudflare.
+- Zgłoszenia: plik + linia + polecenie potwierdzające; krótkie notatki w `docs/agents/`.
+- Bez emoji w kodzie/UI/README.
