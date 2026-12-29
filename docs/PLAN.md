@@ -15,7 +15,7 @@ Kondensat audytów (bezpieczeństwo, forensyka gałęzi, Worker/hub/tools, deskt
 
 ## P1b — Worker /builds
 
-- [ ] W-1: dokumentacja trasy `/builds` i pipeline (update-builds.mjs, builds-catalogue.mjs, hub.js, builds-live.js); weryfikacja live albo wprost oznaczone jako niezweryfikowane.
+- [x] W-1: dokumentacja trasy `/builds` i pipeline (update-builds.mjs, builds-catalogue.mjs, hub.js, builds-live.js); weryfikacja live albo wprost oznaczone jako niezweryfikowane. Notatka: `docs/agents/W-1-trasa-builds.md`.
 
 ## P2 — Bezpieczeństwo
 
