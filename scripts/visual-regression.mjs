@@ -187,7 +187,7 @@ test('winning mobile rules from the layout pass still apply after system.css', (
 
 test('tinted RV toggles keep foreground text instead of on-accent ink', () => {
   assert.match(system, /\.rv-toggle\.on \{[\s\S]*color:\s*var\(--fg\)/);
-  assert.doesNotMatch(system, /\.rv-toggle\.on,\n\.dock-chip\.active/);
+  assert.doesNotMatch(system, /\.rv-toggle\.on,\r?\n\.dock-chip\.active/);
 });
 
 test('narrow planner and header rules keep tools inside the viewport', () => {

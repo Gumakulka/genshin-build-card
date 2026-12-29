@@ -17,7 +17,9 @@ async function test(name, run) {
 }
 
 function read(rel) {
-  return readFileSync(resolve(root, rel), 'utf8');
+  // Windows checkout with core.autocrlf=true gives CRLF working-tree files;
+  // normalize to LF so multi-line patterns match regardless of checkout EOL.
+  return readFileSync(resolve(root, rel), 'utf8').replaceAll('\r\n', '\n');
 }
 
 const html = read('index.html');
@@ -56,7 +58,7 @@ await test('every used Lucide icon is self-hosted', () => {
       const path = resolve(dir, name.name);
       if (name.isDirectory()) walk(path);
       else if (name.name.endsWith('.js')) {
-        const source = readFileSync(path, 'utf8');
+        const source = read(path);
         for (const match of source.matchAll(/\bicon\(\s*['"]([a-z0-9-]+)['"]/g)) used.add(match[1]);
         for (const match of source.matchAll(/\bicon:\s*['"]([a-z0-9-]+)['"]/g)) used.add(match[1]);
         for (const match of source.matchAll(/\bsetLabel\([^,]+,\s*['"]([a-z0-9-]+)['"]/g)) used.add(match[1]);

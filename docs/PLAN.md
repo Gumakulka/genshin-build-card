@@ -9,7 +9,7 @@ Kondensat audytów (bezpieczeństwo, forensyka gałęzi, Worker/hub/tools, deskt
 
 ## P1 — Testy
 
-- [ ] T-1: kalkulator talentów — testy `talentTotals` w `scripts/upgrade-planner.mjs` (Mora 1 652 500; książki [3,21,38]; zwykłe [6,22,31]; tygodniowe 6; korona 1; segment 6→7 = [120000,[3,4],[3,4],1,0]; start==end → zero; odwrócony zakres).
+- [x] T-1: kalkulator talentów — testy `talentTotals` w `scripts/upgrade-planner.mjs` (Mora 1 652 500; książki [3,21,38]; zwykłe [6,22,31]; tygodniowe 6; korona 1; segment 6→7 = [120000,[3,4],[3,4],1,0]; start==end → zero; odwrócony zakres). Zrobione 4 testy: pełny zakres 1→10, segment 6→7, start==end, odwrócony zakres. Poprzedni nieudany przebieg T-1 Diagnoza: `worker/index.js` i `visual-regression.mjs:190`匹配owały `\n` na plikach CRLF z checkoutu `core.autocrlf=true`; `read()` w `security-regression.mjs` normalizuje CRLF→LF, regex w `visual-regression.mjs` używa `\r?\n`. `node scripts/check.mjs` 27 suite'ów zielony.
 - [ ] T-2: walidacja overlay `src/js/features/builds-live.js` — zero testów.
 - [ ] T-3: `scripts/worker-regression.mjs` parser Game8 `/builds` — brakuje przypadków brzegowych i negatywnych.
 
