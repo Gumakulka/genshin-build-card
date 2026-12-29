@@ -124,4 +124,37 @@ test('resin estimate grows with book, boss and weekly costs', () => {
   assert.equal(resin.total, resin.books + resin.bosses + resin.weekly);
 });
 
+test('talentTotals liczy pełny zakres 1 do 10', () => {
+  const total = run('talentTotals([[1, 10]])');
+  assert.equal(total.mora, 1652500);
+  assert.deepEqual(Array.from(total.books), [3, 21, 38]);
+  assert.deepEqual(Array.from(total.common), [6, 22, 31]);
+  assert.equal(total.weekly, 6);
+  assert.equal(total.crown, 1);
+});
+test('talentTotals dla pojedynczego segmentu 6 na 7', () => {
+  const total = run('talentTotals([[6, 7]])');
+  assert.equal(total.mora, 120000);
+  assert.deepEqual(Array.from(total.books), [0, 0, 4]);
+  assert.deepEqual(Array.from(total.common), [0, 0, 4]);
+  assert.equal(total.weekly, 1);
+  assert.equal(total.crown, 0);
+});
+test('talentTotals dla startu równego końcowi zwraca zera', () => {
+  const total = run('talentTotals([[1, 1], [5, 5]])');
+  assert.equal(total.mora, 0);
+  assert.deepEqual(Array.from(total.books), [0, 0, 0]);
+  assert.deepEqual(Array.from(total.common), [0, 0, 0]);
+  assert.equal(total.weekly, 0);
+  assert.equal(total.crown, 0);
+});
+test('talentTotals traktuje odwrócony zakres jako pusty', () => {
+  const total = run('talentTotals([[9, 2]])');
+  assert.equal(total.mora, 0);
+  assert.deepEqual(Array.from(total.books), [0, 0, 0]);
+  assert.deepEqual(Array.from(total.common), [0, 0, 0]);
+  assert.equal(total.weekly, 0);
+  assert.equal(total.crown, 0);
+});
+
 console.log('Passed ' + passed + ' upgrade planner tests.');
