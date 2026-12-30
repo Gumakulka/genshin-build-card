@@ -4,9 +4,11 @@ const FAVORITES_LIMIT = 200;
 
 function rememberPlayer(uid, nickname) {
   const before = state.recent.map((item) => item.uid);
-  state.recent = [{ uid, nickname }].concat(state.recent.filter((item) => item.uid !== uid)).slice(0, 5);
+  /* Defense in depth: the caller already sanitizes, but the cap must hold even if a future caller forgets. */
+  const clean = String(nickname || '').slice(0, PLAYER_NICK_MAX);
+  state.recent = [{ uid, nickname: clean }].concat(state.recent.filter((item) => item.uid !== uid)).slice(0, RECENT_LIMIT);
   state.favorites.forEach((item) => {
-    if (item.uid === uid) item.nickname = nickname;
+    if (item.uid === uid) item.nickname = clean;
   });
   saveJsonSetting('recent', state.recent);
   saveJsonSetting('favorites', state.favorites);

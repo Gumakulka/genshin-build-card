@@ -10,7 +10,7 @@ const paths = {
   tabs: 'src/js/ui/detail-tabs.js', hero: 'src/js/features/hero-art.js', farm: 'src/js/features/farm.js'
 };
 function context(extra = {}) {
-  return vm.createContext({ console: { warn() {}, error() {} }, Headers, Response, AbortController, setTimeout, clearTimeout, setInterval, clearInterval, state: { lang: 'pl', last: null }, loadSetting: (key, fallback) => fallback, loadJsonSetting: (key, fallback) => fallback, saveJsonSetting() {}, saveSetting() {}, sanitizeList: (value, fallback) => Array.isArray(value) ? value : fallback, ...extra });
+  return vm.createContext({ console: { warn() {}, error() {} }, Headers, Response, AbortController, setTimeout, clearTimeout, setInterval, clearInterval, PLAYER_NICK_MAX: 60, state: { lang: 'pl', last: null }, loadSetting: (key, fallback) => fallback, loadJsonSetting: (key, fallback) => fallback, saveJsonSetting() {}, saveSetting() {}, sanitizeList: (value, fallback) => Array.isArray(value) ? value : fallback, ...extra });
 }
 function load(name, ctx, transform = (s) => s) {
   vm.runInContext(transform(readFileSync(resolve(root, paths[name]), 'utf8')), ctx);

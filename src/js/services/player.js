@@ -15,7 +15,7 @@ function playerRecord(value) {
 function hasPlayerInfo(data) {
   if (!playerRecord(data) || !playerRecord(data.playerInfo)) return false;
   const info = data.playerInfo;
-  if (typeof info.nickname !== 'string' || info.nickname.length > 200) return false;
+  if (typeof info.nickname !== 'string' || info.nickname.length > PLAYER_NICK_MAX) return false;
   if (info.showAvatarInfoList !== undefined && (!Array.isArray(info.showAvatarInfoList) || !info.showAvatarInfoList.every((entry) => playerRecord(entry) && Number.isInteger(entry.avatarId)))) return false;
   if (data.avatarInfoList !== undefined) {
     if (!Array.isArray(data.avatarInfoList)) return false;
