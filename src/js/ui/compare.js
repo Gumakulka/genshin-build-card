@@ -7,7 +7,7 @@ function buildCompareTable(first, second) {
     [t('worldLevel'), (d) => d.playerInfo.worldLevel, true],
     [t('achievements'), (d) => d.playerInfo.finishAchievementNum, true],
     [t('abyss'), (d) => (d.playerInfo.towerFloorIndex ? d.playerInfo.towerFloorIndex + '-' + d.playerInfo.towerLevelIndex : '-'), false],
-    ['⭐ ' + t('abyss'), (d) => d.playerInfo.towerStarIndex || 0, true],
+    [t('stars'), (d) => d.playerInfo.towerStarIndex || 0, true],
     [t('characters'), (d) => (d.playerInfo.showAvatarInfoList || []).length, true]
   ];
   const table = el('table', 'compare');

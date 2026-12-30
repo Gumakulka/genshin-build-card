@@ -5,8 +5,8 @@ const GUIDE_ARTIFACT_MAX = { 1: 4, 2: 4, 3: 12, 4: 16, 5: 20 };
 const GUIDE_ARTIFACT_EXP = { 3: 52275, 4: 122675, 5: 270475 };
 const GUIDE_FODDER_EXP = { 3: 1260, 4: 2520, 5: 3780 };
 const GUIDE_MAPS = [
-  ['🗺️ HoYoLAB – Interactive Map', 'https://act.hoyolab.com/ys/app/interactive-map/index.html'],
-  ['🗺️ Teyvat Interactive Map', 'https://genshin-impact-map.appsample.com/']
+  ['HoYoLAB – Interactive Map', 'https://act.hoyolab.com/ys/app/interactive-map/index.html'],
+  ['Teyvat Interactive Map', 'https://genshin-impact-map.appsample.com/']
 ];
 const GUIDE_SLOT_MAIN = {
   EQUIP_BRACER: ['FIGHT_PROP_HP'],
@@ -48,7 +48,7 @@ function guideOpenMap(kind) {
 
 function guideBox(lines, tips, links, kind) {
   const box = el('details', 'guide');
-  box.append(el('summary', '', gt('ℹ️ Gdzie zdobyć, koszty i wskazówki', 'ℹ️ Where to get, costs and tips')));
+  box.append(el('summary', '', gt('Gdzie zdobyć, koszty i wskazówki', 'Where to get, costs and tips')));
   const list = el('ul', 'guide-list');
   lines.forEach((line) => list.append(el('li', '', line)));
   box.append(list);
@@ -60,7 +60,7 @@ function guideBox(lines, tips, links, kind) {
   }
   const row = el('div', 'guide-links');
   if (kind) {
-    const mapButton = el('button', 'guide-link guide-map-button', gt('🗺️ Pokaż na mapie', '🗺️ Show on the map'));
+    const mapButton = el('button', 'guide-link guide-map-button', gt('Pokaż na mapie', 'Show on the map'));
     mapButton.type = 'button';
     mapButton.addEventListener('click', () => guideOpenMap(kind));
     row.append(mapButton);
@@ -75,7 +75,7 @@ function guideBox(lines, tips, links, kind) {
 
 function guideLinks(englishName) {
   const links = [];
-  if (englishName) links.push([gt('📖 Wiki: ', '📖 Wiki: ') + englishName, guideWikiUrl(englishName)]);
+  if (englishName) links.push([gt('Wiki: ', 'Wiki: ') + englishName, guideWikiUrl(englishName)]);
   return links.concat(GUIDE_MAPS);
 }
 
