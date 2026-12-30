@@ -32,12 +32,12 @@ Konwencja briefów: przy każdej dużej zmianie (commit/etap) main-session dodaj
 
 ## P3 — Jakość i architektura
 
-- [ ] Q-1: `ELEMENT_EMOJI` w `constants.js` — legalne ikony jako dane, zostają; czystka emoji w `data/texts.js`, `ui/compare.js`, `features/guide.js`.
-- [ ] Q-2: duplikaty helperów.
+- [x] Q-1: `ELEMENT_EMOJI` w `constants.js` — legalne ikony jako dane, zostają; czystka emoji w `data/texts.js`, `ui/compare.js`, `features/guide.js`. Zrobione: 12 PL/EN stringów texts.js + `ui/compare.js` + `features/guide.js` oczyszczone; suite `scripts/emoji-regression.mjs` (5 testów); gwiazda U+2605 (rzadkość) celowo zostaje.
+- [~] Q-2: duplikaty helperów — w toku: konsolidacja formatowania `pl-PL`/`en-GB` (`toLocaleString`) i wzorca `xxText(pl,en)` do `src/js/ui/helpers.js`.
 
 ## P3b — Sprzątanie repo
 
-- [ ] R-1: `scripts/dev/symbols.mjs` — deklaracje i referencje (JS, HTML, testy, klasy/var CSS, atrybuty `data-*`, nazwy w stringach); usuwać tylko symbole bez referencji; wątpliwe → „do decyzji właściciela”; wynik w `docs/agents/martwy-kod.md`.
+- [~] R-1: `scripts/dev/symbols.mjs` — deklaracje i referencje (JS, HTML, testy, klasy/var CSS, atrybuty `data-*`, nazwy w stringach); usuwać tylko symbole bez referencji; wątpliwe → „do decyzji właściciela”; wynik w `docs/agents/martwy-kod.md`. W toku: `scripts/dev/symbols.mjs` działa (84 pliki, 0 martwych deklaracji JS), `docs/agents/martwy-kod.md` w toku.
 - [ ] R-2: propozycja struktury katalogów (git mv + aktualizacja ścieżek w index.html, package.json, workflow, Electron, testach).
 
 ## P3c — Wydajność i a11y
@@ -47,7 +47,7 @@ Konwencja briefów: przy każdej dużej zmianie (commit/etap) main-session dodaj
 ## P4 — Docs / DX
 
 - [ ] D-1: notatki `docs/agents/` (krótkie), `docs/DECYZJE.md`.
-- [ ] D-2: propozycje feature/innovation — 5–8 krótkich kart (problem gracza, rozwiązanie, potrzebne dane, ryzyko, koszt); sprawdzenie maina najpierw (planer ulepszeń, „co jeśli”, eksport GOOD, katalog buildów) w celu uniknięcia duplikatów.
+- [x] D-2: propozycje feature/innovation — 5–8 krótkich kart (problem gracza, rozwiązanie, potrzebne dane, ryzyko, koszt); sprawdzenie maina najpierw (planer ulepszeń, „co jeśli”, eksport GOOD, katalog buildów) w celu uniknięcia duplikatów. Zrobione: `docs/INNOWACJE.md` (7 kart + TOC + źródła inspiracji, commit `66b5801`); follow-up poprawek audytu Electrona (R2, R5–R11) w `desktop/**` przydzielony tej samej sesji.
 
 ## P5 — Features
 
