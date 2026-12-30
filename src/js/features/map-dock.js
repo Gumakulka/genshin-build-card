@@ -41,17 +41,14 @@ const dock = {
 
 const dockNodes = {};
 
+const MAP_SAFE_HOSTS = new Set([
+  'genshin-impact-map.appsample.com',
+  'act.hoyolab.com',
+  'yuanshen.site'
+]);
+
 function mapSafeUrl(url) {
-  try {
-    const parsed = new URL(String(url));
-    if (parsed.protocol !== 'https:') return '';
-    const host = parsed.hostname.toLowerCase();
-    if (host !== 'genshin-impact-map.appsample.com' && host !== 'act.hoyolab.com' && host !== 'yuanshen.site') return '';
-    if (parsed.username || parsed.password) return '';
-    return parsed.href;
-  } catch (error) {
-    return '';
-  }
+  return safeExternalUrl(url, MAP_SAFE_HOSTS);
 }
 
 function mapUrl(names) {

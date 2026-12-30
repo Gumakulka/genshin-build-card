@@ -22,6 +22,20 @@ const FAVORITES_STORE_LIMIT = 200;
 const JSON_SETTING_MAX = 500000;
 const RV_STATS_MAX = 10;
 
+const EXTERNAL_SAFE_PROTOCOL = 'https:';
+
+function safeExternalUrl(url, hosts) {
+  try {
+    const parsed = new URL(String(url));
+    if (parsed.protocol !== EXTERNAL_SAFE_PROTOCOL) return '';
+    if (parsed.username || parsed.password) return '';
+    if (!hosts.has(parsed.hostname.toLowerCase())) return '';
+    return parsed.href;
+  } catch (error) {
+    return '';
+  }
+}
+
 function isPlainRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }

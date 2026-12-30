@@ -1022,15 +1022,7 @@ const FARM_SAFE_HOSTS = new Set([
 ]);
 
 function farmSafeUrl(url) {
-  try {
-    const parsed = new URL(String(url));
-    if (parsed.protocol !== 'https:') return '';
-    if (parsed.username || parsed.password) return '';
-    if (!FARM_SAFE_HOSTS.has(parsed.hostname.toLowerCase())) return '';
-    return parsed.href;
-  } catch (error) {
-    return '';
-  }
+  return safeExternalUrl(url, FARM_SAFE_HOSTS);
 }
 
 function farmServer(id) {
