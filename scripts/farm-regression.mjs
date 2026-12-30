@@ -5,16 +5,34 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const documentStub = {
+  documentElement: { lang: '', dataset: {} },
+  baseURI: 'https://example.test/',
+  addEventListener() {},
+  createTextNode: (text) => ({ text }),
+  body: { append() {}, appendChild() {}, classList: { toggle() {} } },
+  createElement: () => ({
+    appendChild() {}, append() {}, setAttribute() {}, replaceChildren() {}, addEventListener() {},
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    style: { setProperty() {} }, dataset: {}
+  })
+};
 const ctx = vm.createContext({
   console,
   Date,
   URL,
-  state: { lang: 'en', last: null },
+  document: { ...documentStub, getElementById: () => ({ addEventListener() {}, replaceChildren() {}, setAttribute() {}, textContent: '' }) },
+  navigator: { language: 'en' },
+  window: { matchMedia: () => ({ matches: false }), addEventListener() {} },
   loadSetting: (_key, fallback) => fallback,
   saveSetting() {},
   loadJsonSetting: (_key, fallback) => fallback,
   saveJsonSetting() {}
 });
+vm.runInContext(readFileSync(resolve(root, 'src/js/data/texts.js'), 'utf8'), ctx);
+vm.runInContext(readFileSync(resolve(root, 'src/js/data/constants.js'), 'utf8'), ctx);
+vm.runInContext(readFileSync(resolve(root, 'src/js/core.js'), 'utf8'), ctx);
+vm.runInContext(readFileSync(resolve(root, 'src/js/ui/icons.js'), 'utf8'), ctx);
 vm.runInContext(readFileSync(resolve(root, 'src/js/features/farm.js'), 'utf8'), ctx);
 vm.runInContext(readFileSync(resolve(root, 'src/js/features/map-dock.js'), 'utf8'), ctx);
 const run = (source) => vm.runInContext(source, ctx);

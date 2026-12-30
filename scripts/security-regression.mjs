@@ -79,16 +79,31 @@ await test('every used Lucide icon is self-hosted', () => {
 });
 
 await test('farmSafeUrl allows only listed farming https hosts', () => {
+  const documentStub = {
+    documentElement: { lang: '', dataset: {} },
+    addEventListener() {},
+    body: { append() {}, appendChild() {}, classList: { toggle() {} } },
+    createElement: () => ({
+      appendChild() {}, append() {}, setAttribute() {}, replaceChildren() {}, addEventListener() {},
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+      style: {}, dataset: {}
+    })
+  };
   const context = vm.createContext({
     console,
     Date,
     URL,
-    state: { lang: 'en', last: null },
+    document: { ...documentStub, getElementById: () => ({ addEventListener() {}, replaceChildren() {}, setAttribute() {}, textContent: '' }) },
+    navigator: { language: 'en' },
+    window: { matchMedia: () => ({ matches: false }), addEventListener() {} },
     loadSetting: (_key, fallback) => fallback,
     saveSetting() {},
     loadJsonSetting: (_key, fallback) => fallback,
     saveJsonSetting() {}
   });
+  vm.runInContext(read('src/js/data/texts.js'), context);
+  vm.runInContext(read('src/js/data/constants.js'), context);
+  vm.runInContext(read('src/js/core.js'), context);
   vm.runInContext(read('src/js/features/farm.js'), context);
   const farmSafeUrl = (url) => vm.runInContext('farmSafeUrl(' + JSON.stringify(url) + ')', context);
   assert.equal(farmSafeUrl('https://genshin-impact-map.appsample.com/').startsWith('https://genshin-impact-map.appsample.com/'), true);
