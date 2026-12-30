@@ -44,7 +44,7 @@ const er = {
 };
 
 function erText(pl, en) {
-  return state.lang === 'pl' ? pl : en;
+  return langText(pl, en);
 }
 
 function erNum(value, fallback) {

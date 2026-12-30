@@ -64,7 +64,7 @@ const buildCustom = {
 };
 
 function hubText(pl, en) {
-  return state.lang === 'pl' ? pl : en;
+  return langText(pl, en);
 }
 
 function hubStatName(token) {

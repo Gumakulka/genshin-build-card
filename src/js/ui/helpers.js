@@ -92,6 +92,14 @@ function formatDate(timestamp) {
   return new Date(timestamp).toLocaleString(state.lang === 'pl' ? 'pl-PL' : 'en-GB');
 }
 
+function formatNumber(value) {
+  return Number(value).toLocaleString(state.lang === 'pl' ? 'pl-PL' : 'en-GB');
+}
+
+function langText(pl, en) {
+  return typeof state !== 'undefined' && state.lang === 'pl' ? pl : en;
+}
+
 function statRow(name, value) {
   const row = el('div', 'stat-row');
   row.append(el('span', 'stat-name', name), el('span', 'stat-value', value));

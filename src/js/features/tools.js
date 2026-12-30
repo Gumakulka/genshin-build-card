@@ -57,7 +57,7 @@ function talentTotals(ranges) {
 }
 
 function toolsNumber(value) {
-  return Number(value).toLocaleString(state.lang === 'pl' ? 'pl-PL' : 'en-GB');
+  return formatNumber(value);
 }
 
 function toolsLevelSelect(value) {

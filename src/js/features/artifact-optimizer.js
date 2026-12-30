@@ -107,7 +107,7 @@ const opt = {
 };
 
 function optText(pl, en) {
-  return state.lang === 'pl' ? pl : en;
+  return langText(pl, en);
 }
 
 function optNum(value, fallback) {

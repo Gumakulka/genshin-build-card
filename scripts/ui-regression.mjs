@@ -119,6 +119,7 @@ function baseRender() {
   state.detailBox.append(panel);
 }
 const ctx = vm.createContext({ document, state, renderDetail: baseRender, el: (tag, cls, text) => new Node(tag, cls, text), loadSetting: (key, fallback) => saved[key] || fallback, saveSetting: (key, value) => { saved[key] = value; } });
+vm.runInContext(readFileSync(resolve(root, 'src/js/ui/helpers.js'), 'utf8'), ctx);
 vm.runInContext(readFileSync(resolve(root, 'src/js/ui/detail-tabs.js'), 'utf8'), ctx);
 const run = (source) => vm.runInContext(source, ctx);
 const panel = (id) => state.detailBox.querySelector('#detail-panel-' + id);
@@ -217,6 +218,8 @@ const showcaseCtx = vm.createContext({
   codexMarkup: (text) => new Node('span', '', text),
   loadCodex: async () => null
 });
+vm.runInContext(readFileSync(resolve(root, 'src/js/data/constants.js'), 'utf8'), showcaseCtx);
+vm.runInContext(readFileSync(resolve(root, 'src/js/ui/helpers.js'), 'utf8'), showcaseCtx);
 vm.runInContext(readFileSync(resolve(root, 'src/js/ui/showcase.js'), 'utf8'), showcaseCtx);
 const showcaseRun = (source) => vm.runInContext(source, showcaseCtx);
 test('CRIT substats keep crit class', () => assert.equal(showcaseRun("showcaseSubClass('FIGHT_PROP_CRITICAL', new Set())"), ' crit'));
@@ -423,6 +426,8 @@ renderDetail = function () {
   state.detailBox.append(panel);
 };
 `, b4Ctx);
+vm.runInContext(readFileSync(resolve(root, 'src/js/ui/helpers.js'), 'utf8'), b4Ctx);
+b4Ctx.getCharacterName = (character) => (character && travelerStore.loc.en[character.NameTextMapHash]) || 'Unknown';
 vm.runInContext(readFileSync(resolve(root, 'src/js/ui/detail-tabs.js'), 'utf8'), b4Ctx);
 vm.runInContext(readFileSync(resolve(root, 'src/js/features/tabbar.js'), 'utf8'), b4Ctx);
 const b4Run = (source) => vm.runInContext(source, b4Ctx);

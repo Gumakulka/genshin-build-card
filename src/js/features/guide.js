@@ -17,11 +17,11 @@ const GUIDE_SLOT_MAIN = {
 };
 
 function gt(pl, en) {
-  return state.lang === 'pl' ? pl : en;
+  return langText(pl, en);
 }
 
 function gnum(value) {
-  return Number(value).toLocaleString(state.lang === 'pl' ? 'pl-PL' : 'en-GB');
+  return formatNumber(value);
 }
 
 function guideEnglishName(hash, store) {

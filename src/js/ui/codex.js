@@ -6,11 +6,11 @@ const CODEX_KEY_COLOR = 'FFD780';
 const CODEX_SOURCE_URL = 'https://gi.yatta.moe/';
 
 function codexText(pl, en) {
-  return state.lang === 'pl' ? pl : en;
+  return langText(pl, en);
 }
 
 function codexNumber(value) {
-  return Number(value).toLocaleString(state.lang === 'pl' ? 'pl-PL' : 'en-GB');
+  return formatNumber(value);
 }
 
 /* Szablony w stylu „1-Hit DMG|{param1:F1P}”: numer parametru liczony od 1, F2 to dwa miejsca po przecinku, P to procent, I to liczba całkowita. */

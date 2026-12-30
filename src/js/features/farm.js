@@ -1002,7 +1002,7 @@ const farm = {
 };
 
 function farmText(pl, en) {
-  return state.lang === 'pl' ? pl : en;
+  return langText(pl, en);
 }
 
 function farmClamp(value, min, max) {
@@ -1626,7 +1626,7 @@ function farmSanitizeCalc(value) {
 }
 
 function farmNumber(value) {
-  return Number(value).toLocaleString(state.lang === 'pl' ? 'pl-PL' : 'en-GB');
+  return formatNumber(value);
 }
 
 function farmLoadState() {

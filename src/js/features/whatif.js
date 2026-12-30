@@ -49,7 +49,7 @@ const whatif = {
 };
 
 function whatifText(pl, en) {
-  return state.lang === 'pl' ? pl : en;
+  return langText(pl, en);
 }
 
 function whatifClamp(value, min, max) {
@@ -300,7 +300,7 @@ function whatifShowcase() {
 }
 
 function whatifFormat(value) {
-  return Math.round(value).toLocaleString(state.lang === 'pl' ? 'pl-PL' : 'en-GB');
+  return formatNumber(Math.round(value));
 }
 
 function whatifPct(value) {

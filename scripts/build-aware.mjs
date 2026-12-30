@@ -65,6 +65,7 @@ const ctx = vm.createContext({
 });
 
 vm.runInContext(readFileSync(resolve(root, 'src/js/data/builds.js'), 'utf8'), ctx);
+vm.runInContext(readFileSync(resolve(root, 'src/js/ui/helpers.js'), 'utf8'), ctx);
 vm.runInContext(readFileSync(resolve(root, 'src/js/features/hub.js'), 'utf8'), ctx);
 const run = (source) => vm.runInContext(source, ctx);
 

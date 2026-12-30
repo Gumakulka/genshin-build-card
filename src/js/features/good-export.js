@@ -121,9 +121,9 @@ const GOOD_WEAPON_BY_ID = {
   15515: 'TheDaybreakChronicles', 15516: 'GoldenFrostboundOath', 15517: 'Silverdawn'
 };
 
-function goodText(pl, en) {
+const goodText = typeof langText === 'function' ? langText : function (pl, en) {
   return state.lang === 'pl' ? pl : en;
-}
+};
 
 function goodEnglish(hash, store) {
   const table = store && store.loc && store.loc.en;

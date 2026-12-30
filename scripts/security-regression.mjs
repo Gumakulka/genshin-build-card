@@ -104,6 +104,7 @@ await test('farmSafeUrl allows only listed farming https hosts', () => {
   vm.runInContext(read('src/js/data/texts.js'), context);
   vm.runInContext(read('src/js/data/constants.js'), context);
   vm.runInContext(read('src/js/core.js'), context);
+  vm.runInContext(read('src/js/ui/helpers.js'), context);
   vm.runInContext(read('src/js/features/farm.js'), context);
   const farmSafeUrl = (url) => vm.runInContext('farmSafeUrl(' + JSON.stringify(url) + ')', context);
   assert.equal(farmSafeUrl('https://genshin-impact-map.appsample.com/').startsWith('https://genshin-impact-map.appsample.com/'), true);

@@ -10,7 +10,7 @@ let detailTab = loadSetting(DETAIL_TAB_KEY, 'card');
 let detailGroups = null;
 let detailButtons = [];
 
-function detailTabsText(pl, en) { return state.lang === 'pl' ? pl : en; }
+function detailTabsText(pl, en) { return langText(pl, en); }
 
 function detailTabsSplit(panel) {
   const groups = { card: [], talents: [], analysis: [], artifacts: [] };

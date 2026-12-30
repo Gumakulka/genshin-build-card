@@ -29,6 +29,15 @@ const ctx = vm.createContext({
   },
   DEFAULT_RV: ['FIGHT_PROP_CRITICAL', 'FIGHT_PROP_CRITICAL_HURT', 'FIGHT_PROP_ATTACK_PERCENT']
 });
+vm.runInContext(readFileSync(resolve(root, 'src/js/data/constants.js'), 'utf8'), ctx);
+vm.runInContext(readFileSync(resolve(root, 'src/js/ui/helpers.js'), 'utf8'), ctx);
+ctx.getCharacterName = (character, store) => {
+  if (!character || !character.SideIconName) return 'Unknown';
+  const raw = character.SideIconName.replace('UI_AvatarIcon_Side_', '');
+  const table = (store && store.loc && store.loc[ctx.state.lang]) || (store && store.loc && store.loc.en) || {};
+  const value = table[String(character.NameTextMapHash)];
+  return typeof value === 'string' ? value : raw;
+};
 vm.runInContext(readFileSync(resolve(root, 'src/js/features/whatif.js'), 'utf8'), ctx);
 vm.runInContext(readFileSync(resolve(root, 'src/js/features/artifact-optimizer.js'), 'utf8'), ctx);
 const run = (source) => vm.runInContext(source, ctx);

@@ -72,6 +72,7 @@ function mapPresetUrl(id) {
 
 function mapDockText(pl, en) {
   if (typeof gt === 'function') return gt(pl, en);
+  if (typeof langText === 'function') return langText(pl, en);
   return typeof state !== 'undefined' && state.lang === 'pl' ? pl : en;
 }
 

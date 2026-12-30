@@ -21,7 +21,7 @@ const SHOWCASE_PROPS = {
 };
 
 function showcaseText(pl, en) {
-  return state.lang === 'pl' ? pl : en;
+  return langText(pl, en);
 }
 
 function showcaseCompact() {
