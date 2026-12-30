@@ -2,6 +2,8 @@
 
 Kondensat audytów (bezpieczeństwo, forensyka gałęzi, Worker/hub/tools, desktop) zapisany w `docs/agents/`. Plan obejmuje etapy P0–P5; status aktualizowany w toku prac. Konwencja: status `[x]` zrobione, `[~]` w toku, `[ ]` otwarte.
 
+Konwencja briefów: przy każdej dużej zmianie (commit/etap) main-session dodaje krótki brief prostym językiem — co zmieniono, jak było i jak jest teraz. Briefy lądują w czacie sesji; ta reguła obowiązuje całą pętlę.
+
 ## P0 — Rescue i gałęzie
 
 - [x] P0-a: nic nie kasować z origin — forensyka wykazała, że 14/15 gałęzi `cursor/*` weszła w main treścią; backup to przodek 0-ahead/14-behind. Powrót do tematu po P4. Tag `v1.0.0` i backup zostają.
