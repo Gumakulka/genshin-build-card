@@ -20,7 +20,7 @@ Kondensat audytów (bezpieczeństwo, forensyka gałęzi, Worker/hub/tools, deskt
 ## P2 — Bezpieczeństwo
 
 - [ ] S-1: limit nicka — jeden konstant, jedno miejsce definicji (`core.js` L19 `PLAYER_NICK_MAX = 60` vs 200 w `services/player.js`); weryfikacja maxa Enka na żywo, inaczej 200 + notatka w `docs/DECYZJE.md`.
-- [ ] S-2: konsolidacja allowlist URL (`mapSafeUrl` w `features/map-dock.js` z `farmSafeUrl`).
+- [x] S-2: konsolidacja allowlist URL (`mapSafeUrl` w `features/map-dock.js` z `farmSafeUrl`) — wspólny walidator `safeExternalUrl(url, hosts)` w `core.js`; `mapSafeUrl`/`farmSafeUrl` są cienkimi wrapperami na `MAP_SAFE_HOSTS`/`FARM_SAFE_HOSTS`.
 - [ ] S-3: W-1 CORS vs deploy — false positive, app na `gumakulka.github.io` pasuje do `ALLOWED_ORIGINS`; C-1 schodowany do Info.
 
 ## P2b — Revue bezpieczeństwa Electron
