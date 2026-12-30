@@ -95,48 +95,34 @@ Podsumowanie konwencji: kod jest jednolity (kebab-case, angielski). Odchylenia d
 
 ## 7. Stan suite'u w drzewie roboczym (zmierzony 2026-12-30)
 
-Stan suite'u mierzony na drzewie roboczym z pracami Q-2/D-2 (Q-2 pracuje
-równolegle nad `src/js/features/good-export.js`, `guide.js`, `tools.js`,
-`ui/codex.js`, `ui/helpers.js` i skryptami `*-regression.mjs`), więc stan
-suite'u z HEAD `7a90ae4` (276 testów / 15 skryptów, exit 0) nie obowiązuje.
+Stan suite'u mierzony na drzewie roboczym z pracami współbieżnymi: Q-2
+(`src/js/features/good-export.js`, `guide.js`, `tools.js`, `ui/codex.js`,
+`ui/helpers.js` i skrypty `*-regression.mjs`) oraz D-2 (`desktop/**`), po
+czym prace Q-2/D-2/A-1 weszły do HEAD (`a4a82b5`, `79ca6db`, `05563d7`).
 
-- `node scripts/check.mjs` (lista 16 skryptów): suite przechodzi sekwencyjnie
-  przez 15 z nich (240 wypisanych linii `OK` łącznie), a na
-  `artifact-optimizer-regression.mjs` (16. pozycja) skrypt pada z niełapanym
-  wyjątkiem (`artifact-optimizer-regression.mjs:119`) — stack trace leci do
-  stderr roda i proces kończy się exit 1.
-- Zimny przebieg 16 skryptów osobno (bez `check.mjs`): suma 269 linii `OK`
-  (pomiar 1. przebieg; Q-2 równolegle dopisuje testy do `*-regression.mjs`,
-  późniejszy pomiar daje 281 — licznik dryfuje razem z pracami Q-2);
-  14 z 16 kończy się exit 0, dwa wyżej (artifact-optimizer OK=2, er-calc
-  OK=10) exit 1 z crashem po serii OK-ów, przed komunikatem „Passed".
-- Dowód końcowy (stan finalny drzewa po wejściu commitów prac Q-2/D-2 do
-  HEAD `05563d7`): `(Get-Item docs/agents/struktura.md).Length` = 10947 B
-  (pomiar z chwili wydania raportu; z każdą kolejną edycją pliku licznik
-  rośnie), plik 147 linii; zimny przebieg 16 skryptów osobno = 281 linii `OK`
-  (wszystkie exit 0); `node scripts/check.mjs` bez `2>&1` kończy się exit 0,
-  stdout 293 linii (276 `^OK ` + 15 komunikatów „tests passed"), stderr 36
-  linii wyłącznie ostrzeżeń `RATE_LIMITER` i `MODULE_TYPELESS_PACKAGE_JSON`;
-  `git diff --stat` = 1 plik (`index.html`, +1/−0 — prace Q-2/D-2 są już w
-  HEAD), untracked `docs/agents/struktura.md` (R-2) i
-  `src/js/features/set-collector.js` (Q-2); bez commitów i pushy z R-2.
+- Pomiar wstępny (stan przed wejściem poprawek Q-2 do HEAD): `node scripts/
+  check.mjs` przechodził sekwencyjnie 15 z 16 skryptów, a na
+  `artifact-optimizer-regression.mjs` (16. pozycja) padał z niełapanym
+  wyjątkiem (`:119`, `ReferenceError: PERCENT_PATTERN`) — stack trace leciał
+  do stderr, proces kończył się exit 1; zimny przebieg 16 skryptów osobno =
+  269 linii `OK`, 14 z 16 exit 0. Root cause: runner ładował `helpers.js` do
+  vm-context bez `constants.js` (finding współbieżny prac Q-2; objaw
+  naprawił Q-2, nie regressia strukturalna R-2).
+- Pomiar finalny (HEAD `05563d7`): zimny przebieg 16 skryptów osobno (bez
+  `check.mjs` i `update-builds.mjs`) = 281 linii `OK`, wszystkie exit 0;
+  `node scripts/check.mjs` bez `2>&1` kończy się exit 0, stdout 293 linii
+  (276 `^OK ` + 15 komunikatów „tests passed"), stderr 36 linii wyłącznie
+  ostrzeżeń `RATE_LIMITER` i `MODULE_TYPELESS_PACKAGE_JSON`.
 - Statyczny licznik definicji testów: `(?<![\\w.])test\\(` daje 290
   (`update-builds.mjs` liczy 0), `test\\(` bez wykluczenia daje 332 (liczy
   też wywołania `PERCENT_PATTERN.test(...)`); definicje helpera `test(`
   istnieją tylko w `data-regression.mjs:19`, `worker-regression.mjs:9`,
   `security-regression.mjs:13`, `desktop-regression.mjs:35`; brak definicji
-  `t(`. Decydujący jest licznik linii `^OK ` z realnych przebiegów: 281
-   (zimny przebieg 16 skryptów, po dopisaniu testów przez Q-2).
-
-Stan końcowy suite'u po pracach Q-2/D-2 (pomierzony 2026-12-30):
-`node scripts/check.mjs` bez `2>&1` → exit 0, stdout 293 linie (276 linii
-`^OK ` + 15 komunikatów „…tests passed"), stderr same ostrzeżenia
-(`RATE_LIMITER` fallback i `MODULE_TYPELESS_PACKAGE_JSON` dla
-`worker/index.js`). Crash `ReferenceError: PERCENT_PATTERN` w
-`artifact-optimizer-regression.mjs:119` oraz `er-calc-regression.mjs`
-zostają naprawione przez Q-2 (ładowanie `helpers.js`/`constants.js` do
-vm-context runnerów) — finding współbieżny prac Q-2, nie regressia
-strukturalna R-2. `git diff --stat` = 1 plik (`index.html`, +1/−0); prace
-Q-2/D-2 są już zacommitowane w HEAD (`05563d7`), a `docs/agents/
-struktura.md` i `src/js/features/set-collector.js` pozostają untracked —
-bez commitów i pushy z R-2.
+  `t(`. Decydujący jest licznik linii `^OK ` z realnych przebiegów: 281.
+- `git diff --stat` w chwili raportu: 2 pliki, 5 insertions(+), 1 deletion(-)
+  (`index.html` +1 — skrypt `set-collector.js`; `tools.js` +5/−1 — praca
+  współbieżna Q-2), untracked `docs/agents/struktura.md` (R-2) i
+  `src/js/features/set-collector.js` (Q-2); bez commitów i pushy z R-2.
+- Licznik pliku: 142 linii / 10661 B w chwili ostatniej edycji tego bulleta
+  (dowód 1 dryfuje z każdą edycją — wiążący jest pomiar z chwili wydania
+  raportu).
