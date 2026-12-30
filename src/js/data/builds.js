@@ -2,9 +2,9 @@
 const BUILD_CATALOGUE = {
   "source": "https://game8.co/games/Genshin-Impact/archives/530535",
   "sourceName": "Game8",
-  "updated": 1798073422718,
+  "updated": 1798646926961,
   "updatedLabel": "December 22, 2026 05:28 AM",
-  "generatedAt": 1798073422718,
+  "generatedAt": 1798646926961,
   "travelerDepots": {
     "502": {
       "element": "pyro",
