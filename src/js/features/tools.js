@@ -552,7 +552,8 @@ hubHome = function () {
     hubButton('hub-tile', hubText('Eksport GOOD', 'GOOD Export'), 'download', () => hubGo({ type: 'tool', id: 'good' })),
     hubButton('hub-tile', hubText('What-If i następny rzut', 'What-If and next roll'), 'trending-up', () => hubGo({ type: 'tool', id: 'whatif' })),
     hubButton('hub-tile', hubText('Optymalizator artefaktów', 'Artifact Optimizer'), 'sparkles', () => hubGo({ type: 'tool', id: 'optimizer' })),
-    hubButton('hub-tile', hubText('Kalkulator ER% i drużyny', 'ER% & Team Synergy'), 'timer', () => hubGo({ type: 'tool', id: 'ercalc' }))
+    hubButton('hub-tile', hubText('Kalkulator ER% i drużyny', 'ER% & Team Synergy'), 'timer', () => hubGo({ type: 'tool', id: 'ercalc' })),
+    hubButton('hub-tile', hubText('Kolekcjoner zestawów', 'Set Collector'), 'layers', () => hubGo({ type: 'tool', id: 'setcollector' }))
   );
 };
 
@@ -574,6 +575,7 @@ hubRender = function () {
   else if (hub.view.id === 'whatif' && typeof renderWhatIf === 'function') renderWhatIf();
   else if (hub.view.id === 'optimizer' && typeof renderArtifactOptimizer === 'function') renderArtifactOptimizer();
   else if (hub.view.id === 'ercalc' && typeof renderErCalc === 'function') renderErCalc();
+  else if (hub.view.id === 'setcollector' && typeof renderSetCollector === 'function') renderSetCollector();
   else renderResin();
   hub.body.scrollTop = 0;
 };
@@ -585,5 +587,6 @@ closeHub = function () {
   if (typeof whatif !== 'undefined') whatif.seq += 1;
   if (typeof opt !== 'undefined') opt.seq += 1;
   if (typeof er !== 'undefined') er.seq += 1;
+  if (typeof setCollector !== 'undefined') setCollector.seq += 1;
   toolsBaseClose();
 };
